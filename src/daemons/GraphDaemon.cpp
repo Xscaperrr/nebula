@@ -71,6 +71,11 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
+  if (FLAGS_daemonize) {
+    google::SetStderrLogging(google::FATAL);
+  } else {
+    google::SetStderrLogging(google::INFO);
+  }
 #if defined(ENABLE_BREAKPAD)
   status = setupBreakpad();
   if (!status.ok()) {
