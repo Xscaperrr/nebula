@@ -150,7 +150,6 @@ StatusOr<plugin::ESQueryResult> FulltextIndexScanExecutor::accessFulltextIndex(
   return execFunc();
 }
 
-// TODO(shylock) merge the handler with GetProp
 
 Status FulltextIndexScanExecutor::handleResp(storage::StorageRpcResponse<QueryFtIndexResponse> &&rpcResp) {
   auto completeness = handleCompleteness(rpcResp, FLAGS_accept_partial_success);
