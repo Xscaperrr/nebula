@@ -1,0 +1,21 @@
+[package]
+name = "tantivysearch"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "tantivysearch" # library name
+crate-type = ["cdylib", "staticlib", "lib"]
+
+
+[dependencies]
+libc = "0.2.155"
+tantivy = "0.22.0"
+cxx = "1.0.124"
+tantivy-jieba = "0.11.0"
+once_cell = "1.19.0"
+
+[build-dependencies]
+cxx-build = "1.0.124"
+
+
