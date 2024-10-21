@@ -319,6 +319,28 @@ struct GetPropResponse {
  * End of GetProp section
  */
 
+/*
+ * Start of QueryFtIndex section
+ */
+struct QueryFtIndexRequest {
+    1: common.GraphSpaceID                      space_id,
+    2: required list<common.PartitionID>        parts,
+    3: string                                   ft_index_name,
+    4: string                                   query_content,
+    5: optional i64                             limit,
+    6: optional RequestCommon                  common,
+
+}
+
+
+struct QueryFtIndexResponse {
+    1: ResponseCommon           result,
+    2: optional common.DataSet  props,
+}
+/*
+ * End of QueryFtIndex section
+*/
+
 
 /*
  * Start of AddVertices section
@@ -686,6 +708,8 @@ service GraphStorageService {
 
     // Get vertex or edge properties
     GetPropResponse getProps(1: GetPropRequest req);
+
+    QueryFtIndexResponse queryFtIndex(1: QueryFtIndexRequest req);
 
     ExecResponse addVertices(1: AddVerticesRequest req);
     ExecResponse addEdges(1: AddEdgesRequest req);

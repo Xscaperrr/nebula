@@ -97,6 +97,12 @@ class StorageClient
       int64_t limit = std::numeric_limits<int64_t>::max(),
       const Expression* filter = nullptr);
 
+  StorageRpcRespFuture<cpp2::QueryFtIndexResponse> queryFtIndex(
+      const CommonRequestParam& param,
+      const std::string& ftIndexName,
+      const std::string& queryContent,
+      int64_t limit = std::numeric_limits<int64_t>::max());
+
   StorageRpcRespFuture<cpp2::ExecResponse> addVertices(
       const CommonRequestParam& param,
       std::vector<cpp2::NewVertex> vertices,

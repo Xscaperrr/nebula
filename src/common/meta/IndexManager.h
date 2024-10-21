@@ -9,11 +9,12 @@
 #include "clients/meta/MetaClient.h"
 #include "common/base/Base.h"
 #include "interface/gen-cpp2/meta_types.h"
+#include "fulltextsearch/FulltextSearchEngineManager/FulltextSearchEngineManager.h"
 
 namespace nebula {
 namespace meta {
 using IndexItem = cpp2::IndexItem;
-
+using FTIndex =cpp2::FTIndex;
 class IndexManager {
  public:
   virtual ~IndexManager() = default;
@@ -22,6 +23,13 @@ class IndexManager {
 
   virtual StatusOr<std::shared_ptr<IndexItem>> getEdgeIndex(GraphSpaceID space, IndexID index) = 0;
 
+  virtual StatusOr<std::unordered_map<std::string, cpp2::FTIndex>> getFTIndexes(GraphSpaceID space){
+    UNUSED(space);
+    return Status::Error();
+  }
+  virtual FulltextSearchEngineManager* getFtManager(){
+    return nullptr;
+  }
   virtual StatusOr<std::vector<std::shared_ptr<IndexItem>>> getTagIndexes(GraphSpaceID space) = 0;
 
   virtual StatusOr<std::vector<std::shared_ptr<IndexItem>>> getEdgeIndexes(GraphSpaceID space) = 0;

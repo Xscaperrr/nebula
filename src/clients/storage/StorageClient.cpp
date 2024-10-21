@@ -12,6 +12,7 @@ using nebula::storage::cpp2::ExecResponse;
 using nebula::storage::cpp2::GetDstBySrcResponse;
 using nebula::storage::cpp2::GetNeighborsResponse;
 using nebula::storage::cpp2::GetPropResponse;
+using nebula::storage::cpp2::QueryFtIndexResponse;
 
 namespace nebula {
 namespace storage {
@@ -277,6 +278,38 @@ StorageRpcRespFuture<cpp2::GetPropResponse> StorageClient::getProps(
   return collectResponse(
       param.evb, std::move(requests), [](ThriftClientType* client, const cpp2::GetPropRequest& r) {
         return client->future_getProps(r);
+      });
+}
+
+StorageRpcRespFuture<cpp2::QueryFtIndexResponse> StorageClient::queryFtIndex(const nebula::storage::StorageClient::CommonRequestParam& param, const std::string& ftIndexName, const std::string& queryContent, int64_t limit){
+  auto space = param.space;
+  auto status = getHostParts(space);
+  if (!status.ok()) {
+    return folly::makeFuture<StorageRpcResponse<cpp2::QueryFtIndexResponse>>(
+        std::runtime_error(status.status().toString()));
+  }
+  nebula::cpp2::SchemaID schemaId;
+//  if (isEdge) {
+//    schemaId.edge_type_ref() = tagOrEdge;
+//  } else {
+//    schemaId.tag_id_ref() = tagOrEdge;
+//  }
+
+  auto& clusters = status.value();
+  std::unordered_map<HostAddr, cpp2::QueryFtIndexRequest> requests;
+//  auto common = param.toReqCommon();
+  for (auto& c : clusters){
+    auto& host = c.first;
+    auto& req = requests[host];
+    req.space_id_ref() = param.space;
+    req.parts_ref() = c.second;
+    req.ft_index_name_ref() = ftIndexName;
+    req.query_content_ref() = queryContent;
+    req.limit_ref() = limit;
+  }
+  return collectResponse(
+      param.evb, std::move(requests), [](ThriftClientType* client, const cpp2::QueryFtIndexRequest& r) {
+        return client->future_queryFtIndex(r);
       });
 }
 
@@ -922,6 +955,7 @@ StatusOr<std::function<const VertexID&(const cpp2::DelTags&)>> StorageClient::ge
   }
   return cb;
 }
+
 
 }  // namespace storage
 }  // namespace nebula

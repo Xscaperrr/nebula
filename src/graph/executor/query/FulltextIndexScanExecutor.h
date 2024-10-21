@@ -11,10 +11,10 @@
 
 namespace nebula::graph {
 class FulltextIndexScan;
-class FulltextIndexScanExecutor final : public Executor {
+class FulltextIndexScanExecutor final : public StorageAccessExecutor {
  public:
   FulltextIndexScanExecutor(const PlanNode* node, QueryContext* qctx)
-      : Executor("FulltextIndexScanExecutor", node, qctx) {}
+      : StorageAccessExecutor("FulltextIndexScanExecutor", node, qctx) {}
 
   folly::Future<Status> execute() override;
 
@@ -25,6 +25,8 @@ class FulltextIndexScanExecutor final : public Executor {
     return (*space.spaceDesc.vid_type_ref()).type == nebula::cpp2::PropertyType::INT64;
   }
   plugin::ESAdapter esAdapter_;
+
+  Status handleResp(storage::StorageRpcResponse<storage::cpp2::QueryFtIndexResponse> &&rpcResp);
 };
 
 }  // namespace nebula::graph

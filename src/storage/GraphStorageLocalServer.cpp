@@ -69,6 +69,10 @@ folly::Future<cpp2::GetPropResponse> GraphStorageLocalServer::future_getProps(
   LOCAL_RETURN_FUTURE(cpp2::GetPropResponse, future_getProps);
 }
 
+folly::Future<cpp2::QueryFtIndexResponse> GraphStorageLocalServer::future_queryFtIndex(const cpp2::QueryFtIndexRequest& request){
+  LOCAL_RETURN_FUTURE(cpp2::QueryFtIndexResponse, future_queryFtIndex);
+}
+
 folly::Future<cpp2::ExecResponse> GraphStorageLocalServer::future_deleteEdges(
     const cpp2::DeleteEdgesRequest& request) {
   LOCAL_RETURN_FUTURE(cpp2::ExecResponse, future_deleteEdges);

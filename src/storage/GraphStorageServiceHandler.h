@@ -50,6 +50,8 @@ class GraphStorageServiceHandler final : public cpp2::GraphStorageServiceSvIf {
 
   folly::Future<cpp2::GetPropResponse> future_getProps(const cpp2::GetPropRequest& req) override;
 
+  folly::Future<cpp2::QueryFtIndexResponse> future_queryFtIndex(const cpp2::QueryFtIndexRequest& req) override;
+
   folly::Future<cpp2::LookupIndexResp> future_lookupIndex(
       const cpp2::LookupIndexRequest& req) override;
 

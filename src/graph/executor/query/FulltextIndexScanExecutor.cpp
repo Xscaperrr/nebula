@@ -12,19 +12,65 @@
 
 using nebula::storage::StorageClient;
 using nebula::storage::StorageRpcResponse;
-using nebula::storage::cpp2::GetPropResponse;
+using nebula::storage::cpp2::QueryFtIndexResponse;
 
 namespace nebula::graph {
 
 folly::Future<Status> FulltextIndexScanExecutor::execute() {
   auto esAdapterResult = FTIndexUtils::getESAdapter(qctx_->getMetaClient());
   if (!esAdapterResult.ok()) {
+    LOG(INFO) <<"Using builtin FulltextSearchEngine" ;
+    StorageClient *storageClient = qctx_->getStorageClient();
+    auto* ftIndexScan = asNode<FulltextIndexScan>(node());
+    auto tsExpr =ftIndexScan->searchExpression();
+    auto arg = tsExpr->arg();
+    auto index = arg->index();
+    auto query = arg->query();
+    int64_t offset = ftIndexScan->getValidOffset();
+    auto limit = ftIndexScan->limit();
+    if (limit > std::numeric_limits<int32_t>::max()) {
+      limit = std::numeric_limits<int32_t>::max();
+    }
+    StorageClient::CommonRequestParam param(qctx_->rctx()->session()->space().id,
+                                            qctx()->rctx()->session()->id(),
+                                            qctx()->plan()->id(),
+                                            qctx()->plan()->isProfileEnabled());
+    auto ret =storageClient->queryFtIndex(param,index,query,limit).via(runner()).thenValue([this](StorageRpcResponse<QueryFtIndexResponse> &&rpcResp) {
+//       MemoryTrackerVerified
+      memory::MemoryCheckGuard guard;
+      addStats(rpcResp);
+      return handleResp(std::move(rpcResp));
+    });
+    return  ret ;
     return esAdapterResult.status();
   }
   esAdapter_ = std::move(esAdapterResult).value();
   auto* ftIndexScan = asNode<FulltextIndexScan>(node());
   auto esQueryResult = accessFulltextIndex(ftIndexScan->searchExpression());
   if (!esQueryResult.ok()) {
+    LOG(INFO) <<"Using builtin FulltextSearchEngine" ;
+    StorageClient *storageClient = qctx_->getStorageClient();
+    auto* ftIndexScan = asNode<FulltextIndexScan>(node());
+    auto tsExpr =ftIndexScan->searchExpression();
+    auto arg = tsExpr->arg();
+    auto index = arg->index();
+    auto query = arg->query();
+    int64_t offset = ftIndexScan->getValidOffset();
+    auto limit = ftIndexScan->limit();
+    if (limit > std::numeric_limits<int32_t>::max()) {
+      limit = std::numeric_limits<int32_t>::max();
+    }
+    StorageClient::CommonRequestParam param(qctx_->rctx()->session()->space().id,
+                                            qctx()->rctx()->session()->id(),
+                                            qctx()->plan()->id(),
+                                            qctx()->plan()->isProfileEnabled());
+    auto ret =storageClient->queryFtIndex(param,index,query,limit).via(runner()).thenValue([this](StorageRpcResponse<QueryFtIndexResponse> &&rpcResp) {
+      //       MemoryTrackerVerified
+      memory::MemoryCheckGuard guard;
+      addStats(rpcResp);
+      return handleResp(std::move(rpcResp));
+    });
+    return  ret ;
     LOG(ERROR) << esQueryResult.status().message();
     return esQueryResult.status();
   }
@@ -102,6 +148,30 @@ StatusOr<plugin::ESQueryResult> FulltextIndexScanExecutor::accessFulltextIndex(
   }
 
   return execFunc();
+}
+
+// TODO(shylock) merge the handler with GetProp
+
+Status FulltextIndexScanExecutor::handleResp(storage::StorageRpcResponse<QueryFtIndexResponse> &&rpcResp) {
+  auto completeness = handleCompleteness(rpcResp, FLAGS_accept_partial_success);
+  if (!completeness.ok()) {
+    return std::move(completeness).status();
+  }
+  auto state = std::move(completeness).value();
+  nebula::DataSet v({"id", kScore});
+  for (auto &resp : rpcResp.responses()) {
+    if (resp.props_ref().has_value()) {
+      nebula::DataSet &data = *resp.props_ref();
+//      if (v.colNames.empty()) {
+//        v.colNames = data.colNames;
+//      }
+      v.rows.insert(v.rows.end(), data.rows.begin(), data.rows.end());
+    } else {
+      state = Result::State::kPartialSuccess;
+    }
+  }
+  return finish(
+      ResultBuilder().value(std::move(v)).iter(Iterator::Kind::kProp).state(state).build());
 }
 
 }  // namespace nebula::graph

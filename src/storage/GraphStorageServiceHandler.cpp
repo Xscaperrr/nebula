@@ -20,6 +20,7 @@
 #include "storage/query/GetDstBySrcProcessor.h"
 #include "storage/query/GetNeighborsProcessor.h"
 #include "storage/query/GetPropProcessor.h"
+#include "storage/query/QueryFtIndexProcessor.h"
 #include "storage/query/ScanEdgeProcessor.h"
 #include "storage/query/ScanVertexProcessor.h"
 #include "storage/transaction/ChainAddEdgesGroupProcessor.h"
@@ -152,6 +153,12 @@ folly::Future<cpp2::GetDstBySrcResponse> GraphStorageServiceHandler::future_getD
 folly::Future<cpp2::GetPropResponse> GraphStorageServiceHandler::future_getProps(
     const cpp2::GetPropRequest& req) {
   auto* processor = GetPropProcessor::instance(env_, &kGetPropCounters, readerPool_.get());
+  RETURN_FUTURE(processor);
+}
+
+folly::Future<cpp2::QueryFtIndexResponse> GraphStorageServiceHandler::future_queryFtIndex(
+    const cpp2::QueryFtIndexRequest& req) {
+  auto* processor = QueryFtIndexProcessor::instance(env_, &kQueryFtIndexCounters, readerPool_.get());
   RETURN_FUTURE(processor);
 }
 

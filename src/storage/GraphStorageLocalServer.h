@@ -35,6 +35,7 @@ class GraphStorageLocalServer final : public boost::noncopyable, public nebula::
   folly::Future<cpp2::ExecResponse> future_chainAddEdges(const cpp2::AddEdgesRequest& request);
   folly::Future<cpp2::ExecResponse> future_addEdges(const cpp2::AddEdgesRequest& request);
   folly::Future<cpp2::GetPropResponse> future_getProps(const cpp2::GetPropRequest& request);
+  folly::Future<cpp2::QueryFtIndexResponse> future_queryFtIndex(const cpp2::QueryFtIndexRequest& request);
   folly::Future<cpp2::ExecResponse> future_deleteEdges(const cpp2::DeleteEdgesRequest& request);
   folly::Future<cpp2::ExecResponse> future_chainDeleteEdges(
       const cpp2::DeleteEdgesRequest& request);

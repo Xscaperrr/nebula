@@ -7,6 +7,7 @@
 #define COMMON_META_SERVERBASEDINDEXMANAGER_H_
 
 #include "common/meta/IndexManager.h"
+#include "fulltextsearch/FulltextSearchEngineManager/FulltextSearchEngineManager.h"
 
 namespace nebula {
 namespace meta {
@@ -16,7 +17,7 @@ class ServerBasedIndexManager : public IndexManager {
   ServerBasedIndexManager() = default;
   ~ServerBasedIndexManager();
 
-  static std::unique_ptr<ServerBasedIndexManager> create(MetaClient *client);
+  static std::unique_ptr<ServerBasedIndexManager> create(MetaClient *client ,string ftIndex_path = "");
 
   StatusOr<std::shared_ptr<IndexItem>> getTagIndex(GraphSpaceID space, IndexID index) override;
 
@@ -26,6 +27,10 @@ class ServerBasedIndexManager : public IndexManager {
 
   StatusOr<std::vector<std::shared_ptr<IndexItem>>> getEdgeIndexes(GraphSpaceID space) override;
 
+  StatusOr<std::unordered_map<std::string, cpp2::FTIndex>> getFTIndexes(GraphSpaceID space) override;
+
+  FulltextSearchEngineManager* getFtManager() override;
+
   StatusOr<IndexID> toTagIndexID(GraphSpaceID space, std::string tagName) override;
 
   StatusOr<IndexID> toEdgeIndexID(GraphSpaceID space, std::string edgeName) override;
@@ -34,10 +39,11 @@ class ServerBasedIndexManager : public IndexManager {
 
   Status checkEdgeIndexed(GraphSpaceID space, IndexID index) override;
 
-  void init(MetaClient *client);
+  void init(MetaClient *client,string *ftPath= nullptr );
 
  private:
   MetaClient *metaClient_{nullptr};
+  FulltextSearchEngineManager* ftManager{nullptr};
 };
 
 }  // namespace meta

@@ -14,17 +14,21 @@ ServerBasedIndexManager::~ServerBasedIndexManager() {
   if (nullptr != metaClient_) {
     metaClient_ = nullptr;
   }
+  delete ftManager;
+
 }
 
-std::unique_ptr<ServerBasedIndexManager> ServerBasedIndexManager::create(MetaClient *client) {
+std::unique_ptr<ServerBasedIndexManager> ServerBasedIndexManager::create(MetaClient *client ,string ftIndex_path) {
   auto mgr = std::make_unique<ServerBasedIndexManager>();
-  mgr->init(client);
+  auto path = (ftIndex_path.empty())? nullptr:&ftIndex_path;
+  mgr->init(client,path);
   return mgr;
 }
 
-void ServerBasedIndexManager::init(MetaClient *client) {
+void ServerBasedIndexManager::init(MetaClient *client,string *ftPath) {
   CHECK_NOTNULL(client);
   metaClient_ = client;
+  ftManager = (ftPath)? new FulltextSearchEngineManager(*ftPath) : nullptr;
 }
 
 StatusOr<std::shared_ptr<IndexItem>> ServerBasedIndexManager::getTagIndex(GraphSpaceID space,
@@ -69,6 +73,14 @@ Status ServerBasedIndexManager::checkTagIndexed(GraphSpaceID space, IndexID inde
 
 Status ServerBasedIndexManager::checkEdgeIndexed(GraphSpaceID space, IndexID index) {
   return metaClient_->checkEdgeIndexed(space, index);
+}
+
+StatusOr<std::unordered_map<std::string, cpp2::FTIndex>>ServerBasedIndexManager::getFTIndexes(GraphSpaceID space) {
+  return metaClient_->getFTIndexBySpaceFromCache(space);
+}
+
+FulltextSearchEngineManager* ServerBasedIndexManager::getFtManager() {
+  return ftManager;
 }
 
 }  // namespace meta
