@@ -35,6 +35,7 @@ set(common_deps
     $<TARGET_OBJECTS:ssl_obj>
     $<TARGET_OBJECTS:geo_index_obj>
     $<TARGET_OBJECTS:log_monitor_obj>
+    $<TARGET_OBJECTS:FTSearch_obj>
 )
 
 set(storage_meta_deps
@@ -87,6 +88,7 @@ nebula_add_executable(
         ${PROXYGEN_LIBRARIES}
         wangle
         curl
+        tantivysearch
 )
 
 nebula_add_executable(
@@ -156,6 +158,7 @@ nebula_add_executable(
         ${THRIFT_LIBRARIES}
         wangle
         curl
+        tantivysearch
 )
 
 install(

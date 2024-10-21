@@ -47,6 +47,7 @@ nebula_add_library(
     query/GetPropProcessor.cpp
     query/ScanVertexProcessor.cpp
     query/ScanEdgeProcessor.cpp
+    query/QueryFtIndexProcessor.cpp
     index/LookupProcessor.cpp
     exec/IndexNode.cpp
     exec/IndexDedupNode.cpp

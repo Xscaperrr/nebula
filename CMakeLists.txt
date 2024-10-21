@@ -53,6 +53,7 @@ include(GitInfoConfig)
 include(NebulaCustomTargets)
 include(IncludeWhatYouUse)
 include(TimeTrace)
+include(AddCrate)
 
 add_custom_target(
   clang-format

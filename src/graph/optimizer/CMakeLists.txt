@@ -67,6 +67,8 @@ nebula_add_library(
     rule/EmbedEdgeAllPredIntoTraverseRule.cpp
     rule/PushFilterThroughAppendVerticesRule.cpp
     rule/EliminateFilterRule.cpp
+    rule/EliminateAppendVerticesRule.cpp
+    rule/RemoveDupFilterRule.cpp
 )
 
 nebula_add_subdirectory(test)
