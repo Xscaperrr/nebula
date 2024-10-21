@@ -185,6 +185,14 @@ class PartManager {
   virtual Status partExist(const HostAddr& host, GraphSpaceID spaceId, PartitionID partId) = 0;
 
   /**
+   * @brief Return the space's cloned_space_id .
+   *
+   * @param spaceId
+   * @return GraphSpaceID
+   */
+  virtual GraphSpaceID spaceCloned(GraphSpaceID spaceId) = 0;
+
+  /**
    * @brief Check host has the space exist or not.
    *
    * @param host
@@ -319,6 +327,11 @@ class MemPartManager final : public PartManager {
    */
   Status partExist(const HostAddr& host, GraphSpaceID spaceId, PartitionID partId) override;
 
+  GraphSpaceID spaceCloned(GraphSpaceID spaceId) override{
+      UNUSED(spaceId);
+      return 0;
+  }
+
   /**
    * @brief Check host has the space exist or not.
    *
@@ -410,6 +423,14 @@ class MetaServerBasedPartManager : public PartManager, public meta::MetaChangedL
    * @return Status
    */
   Status partExist(const HostAddr& host, GraphSpaceID spaceId, PartitionID partId) override;
+
+  /**
+   * @brief Return the space's cloned_space_id .
+   *
+   * @param spaceId
+   * @return GraphSpaceID
+   */
+  GraphSpaceID spaceCloned(GraphSpaceID spaceId) override;
 
   /**
    * @brief Check host has the space exist or not.

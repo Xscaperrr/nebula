@@ -521,6 +521,8 @@ class MetaClient : public BaseMetaClient {
 
   StatusOr<meta::cpp2::IsolationLevel> getIsolationLevel(GraphSpaceID spaceId);
 
+  StatusOr<GraphSpaceID> getClonedSpaceId(GraphSpaceID spaceId);
+
   StatusOr<TagID> getTagIDByNameFromCache(const GraphSpaceID& space, const std::string& name);
 
   StatusOr<std::string> getTagNameByIdFromCache(const GraphSpaceID& space, const TagID& tagId);

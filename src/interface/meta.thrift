@@ -115,6 +115,7 @@ struct SpaceDesc {
     7: list<binary>             zone_names,
     8: optional IsolationLevel  isolation_level,
     9: optional binary          comment,
+    10: optional common.GraphSpaceID cloned_space_id,
 }
 
 struct SpaceItem {

@@ -168,9 +168,9 @@ class AddPartProcessor : public BaseProcessor<cpp2::AdminExecResp> {
     auto ret = store->space(spaceId);
     if (!nebula::ok(ret) && nebula::error(ret) == nebula::cpp2::ErrorCode::E_SPACE_NOT_FOUND) {
       LOG(INFO) << "Space " << spaceId << " not exist, create it!";
-      store->addSpace(spaceId);
+      store->addSpaceNoCheck(spaceId);
     }
-    store->addPart(spaceId, partId, req.get_as_learner(), req.get_peers());
+    store->addPartNoCheck(spaceId, partId, req.get_as_learner(), req.get_peers());
     onFinished();
   }
 

@@ -127,6 +127,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<kvstore::KV>> CreateSpaceAsProcesso
                     std::string(reinterpret_cast<const char *>(&newSpaceId), sizeof(newSpaceId)));
   cpp2::SpaceDesc spaceDesc = MetaKeyUtils::parseSpace(nebula::value(oldSpaceVal));
   spaceDesc.space_name_ref() = spaceName;
+  spaceDesc.cloned_space_id_ref() = oldSpaceId;
   data.emplace_back(MetaKeyUtils::spaceKey(newSpaceId), MetaKeyUtils::spaceVal(spaceDesc));
 
   auto prefix = MetaKeyUtils::partPrefix(oldSpaceId);

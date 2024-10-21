@@ -23,8 +23,8 @@
 #include "kvstore/raftex/RaftexService.h"
 #include "kvstore/raftex/SnapshotManager.h"
 
-namespace nebula {
-namespace kvstore {
+
+namespace nebula::kvstore {
 
 using ListenerMap = std::unordered_map<meta::cpp2::ListenerType, std::shared_ptr<Listener>>;
 
@@ -535,6 +535,12 @@ class NebulaStore : public KVStore, public Handler {
    */
   ErrorOr<nebula::cpp2::ErrorCode, std::shared_ptr<SpaceListenerInfo>> spaceListener(
       GraphSpaceID spaceId);
+  /**
+   * @brief Clone a space, called from addSpace
+   *
+   * @param spaceId
+   */
+  void cloneSpace(GraphSpaceID spaceId,GraphSpaceID oldId) ;
 
   /**
    * @brief Add a space, called from part manager
@@ -542,6 +548,8 @@ class NebulaStore : public KVStore, public Handler {
    * @param spaceId
    */
   void addSpace(GraphSpaceID spaceId) override;
+
+  void addSpaceNoCheck(GraphSpaceID spaceId);
 
   /**
    * @brief Add a partition, called from part manager
@@ -555,6 +563,25 @@ class NebulaStore : public KVStore, public Handler {
                PartitionID partId,
                bool asLearner,
                const std::vector<HostAddr>& peers) override;
+
+  /**
+   * @brief Clone a partition, called from addPart
+   *
+   * @param spaceId
+   * @param partId
+   * @param asLearner Whether start partition as learner
+   * @param peers Storage peers, do not contain learner address
+   */
+  void clonePart(GraphSpaceID spaceId,
+               GraphSpaceID oldId,
+               PartitionID partId,
+               bool asLearner,
+               const std::vector<HostAddr>& peers);
+
+  void addPartNoCheck(GraphSpaceID spaceId,
+               PartitionID partId,
+               bool asLearner,
+               const std::vector<HostAddr>& peers);
 
   /**
    * @brief Remove a space, called from part manager
@@ -863,7 +890,11 @@ class NebulaStore : public KVStore, public Handler {
    * @brief Remove a space's directory
    */
   void removeSpaceDir(const std::string& dir);
-
+  void addSpaceNoCheckNoLock(GraphSpaceID spaceId);
+  void addPartNoCheckNoLock(GraphSpaceID spaceId,
+               PartitionID partId,
+               bool asLearner,
+               const std::vector<HostAddr>& peers);
  private:
   // The lock used to protect spaces_
   folly::RWSpinLock lock_;
@@ -887,7 +918,7 @@ class NebulaStore : public KVStore, public Handler {
   std::function<void(GraphSpaceID)> beforeRemoveSpace_{nullptr};
 };
 
-}  // namespace kvstore
-}  // namespace nebula
+} // namespace nebula::kvstore
+
 
 #endif  // KVSTORE_NEBULASTORE_H_

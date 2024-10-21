@@ -2072,6 +2072,15 @@ StatusOr<meta::cpp2::IsolationLevel> MetaClient::getIsolationLevel(GraphSpaceID 
   return spaceDescStatus.value().isolation_level_ref().value_or(IsolationLevel::DEFAULT);
 }
 
+StatusOr<GraphSpaceID> MetaClient::getClonedSpaceId(GraphSpaceID spaceId){
+  memory::MemoryCheckOffGuard g;
+  auto spaceDescStatus = getSpaceDesc(spaceId);
+  if (!spaceDescStatus.ok()) {
+    return spaceDescStatus.status();
+  }
+  return spaceDescStatus.value().cloned_space_id_ref().value_or(0);
+}
+
 StatusOr<std::shared_ptr<const NebulaSchemaProvider>> MetaClient::getTagSchemaFromCache(
     GraphSpaceID spaceId, TagID tagID, SchemaVer ver) {
   memory::MemoryCheckOffGuard g;

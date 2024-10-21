@@ -80,6 +80,10 @@ Status MetaServerBasedPartManager::partExist(const HostAddr& host,
   return client_->checkPartExistInCache(host, spaceId, partId);
 }
 
+GraphSpaceID MetaServerBasedPartManager::spaceCloned(GraphSpaceID spaceId) {
+  return client_->getClonedSpaceId(spaceId).value();
+}
+
 Status MetaServerBasedPartManager::spaceExist(const HostAddr& host, GraphSpaceID spaceId) {
   return client_->checkSpaceExistInCache(host, spaceId);
 }

@@ -144,7 +144,7 @@ void NebulaStore::loadPartFromDataPath() {
 
         auto spacePart = std::make_pair(spaceId, partId);
         if (partSet.find(spacePart) == partSet.end()) {
-          partSet.emplace(std::make_pair(spaceId, partId));
+          partSet.emplace(spacePart);
 
           // join the balancing peers with meta peers
           auto metaStatus = options_.partMan_->partMeta(spaceId, partId);
@@ -290,7 +290,8 @@ void NebulaStore::loadPartFromDataPath() {
 
 void NebulaStore::loadPartFromPartManager() {
   LOG(INFO) << "Init data from partManager for " << storeSvcAddr_;
-  auto partsMap = options_.partMan_->parts(storeSvcAddr_);
+  auto unordered_partsMap = options_.partMan_->parts(storeSvcAddr_);
+  auto partsMap = std::map(unordered_partsMap.begin(),unordered_partsMap.end());
   for (auto& entry : partsMap) {
     auto spaceId = entry.first;
     auto& partPeers = entry.second;
@@ -392,6 +393,58 @@ ErrorOr<nebula::cpp2::ErrorCode, HostAddr> NebulaStore::partLeader(GraphSpaceID 
   return getStoreAddr(partIt->second->leader());
 }
 
+void NebulaStore::cloneSpace(GraphSpaceID spaceId,GraphSpaceID oldId){
+  LOG(INFO) << "Create cloned data space " << spaceId;
+  this->spaces_[spaceId] = std::make_unique<SpacePartInfo>();
+  if (this->spaces_.find(oldId) == this->spaces_.end()) {
+    LOG(WARNING) <<  folly::sformat(
+        "Cloned space {} doesn't exist!Will create empty space {}",oldId,spaceId);
+    for (auto& path : options_.dataPaths_) {
+      this->spaces_[spaceId]->engines_.emplace_back(newEngine(spaceId, path, options_.walPath_));
+    }
+    return;
+  }
+  for (auto& engine : this->spaces_[oldId]->engines_) {
+    auto oldDataPath = string (engine->getDataRoot());
+    auto path= oldDataPath.substr(0,oldDataPath.rfind('/'));
+    path = path.substr(0,path.rfind('/'));
+    auto newDataPath = folly::stringPrintf("%s%d", oldDataPath.substr(0,oldDataPath.rfind('/')+1).c_str(), spaceId);
+    if (!fs::FileUtils::makeDir(newDataPath)) {
+      LOG(WARNING) << "Make cloned space dir: " << newDataPath << " failed";
+      return ;
+    }
+    engine->createCheckpoint(folly::stringPrintf("%s/data",newDataPath.c_str()));
+    auto parts = engine->allParts();
+    for (auto& partId : parts) {
+      if (this->spaces_[oldId]->parts_.find(partId) == spaces_[oldId]->parts_.end() ) {
+        LOG(WARNING) << folly::sformat(
+            "space {} part {} not found while cloning space", oldId, partId);
+        return ;
+      }
+      auto p = this->spaces_[oldId]->parts_[partId];
+      auto walPath = folly::sformat("{}/wal/{}", newDataPath.c_str(), partId);
+      if (!p->linkCurrentWAL(walPath.data())) {
+        LOG(WARNING) << folly::sformat(
+            "space {} part {} cloned failed", oldId, partId);
+      }
+    }
+    this->spaces_[spaceId]->engines_.emplace_back(newEngine(spaceId, path, options_.walPath_));
+  }
+}
+
+void NebulaStore::addSpaceNoCheckNoLock(nebula::GraphSpaceID spaceId){
+  LOG(INFO) << "Create data space " << spaceId;
+  this->spaces_[spaceId] = std::make_unique<SpacePartInfo>();
+  for (auto& path : options_.dataPaths_) {
+    this->spaces_[spaceId]->engines_.emplace_back(newEngine(spaceId, path, options_.walPath_));
+  }
+}
+
+void NebulaStore::addSpaceNoCheck(GraphSpaceID spaceId){
+  folly::RWSpinLock::WriteHolder wh(&lock_);
+  addSpaceNoCheckNoLock(spaceId);
+}
+
 void NebulaStore::addSpace(GraphSpaceID spaceId) {
   folly::RWSpinLock::WriteHolder wh(&lock_);
   // Iterate over all engines to ensure that each dataPath has an engine
@@ -413,13 +466,15 @@ void NebulaStore::addSpace(GraphSpaceID spaceId) {
         spaces_[spaceId]->engines_.emplace_back(newEngine(spaceId, path, options_.walPath_));
       }
     }
-  } else {
-    LOG(INFO) << "Create data space " << spaceId;
-    this->spaces_[spaceId] = std::make_unique<SpacePartInfo>();
-    for (auto& path : options_.dataPaths_) {
-      this->spaces_[spaceId]->engines_.emplace_back(newEngine(spaceId, path, options_.walPath_));
-    }
+    return;
   }
+  auto oldId = options_.partMan_->spaceCloned(spaceId);
+  if (oldId)
+  {
+    cloneSpace(spaceId,oldId);
+    return;
+  }
+  addSpaceNoCheckNoLock(spaceId);
 }
 
 int32_t NebulaStore::getSpaceVidLen(GraphSpaceID spaceId) {
@@ -434,31 +489,35 @@ int32_t NebulaStore::getSpaceVidLen(GraphSpaceID spaceId) {
   return vIdLen;
 }
 
-void NebulaStore::addPart(GraphSpaceID spaceId,
+void NebulaStore::clonePart(GraphSpaceID spaceId,
+                          GraphSpaceID oldId,
                           PartitionID partId,
                           bool asLearner,
-                          const std::vector<HostAddr>& peers) {
-  folly::RWSpinLock::WriteHolder wh(&lock_);
-  std::vector<HostAddr> raftPeers;
-  for (auto& p : peers) {
-    raftPeers.push_back(getRaftAddr(p));
-  }
-
-  auto spaceIt = this->spaces_.find(spaceId);
-  CHECK(spaceIt != this->spaces_.end()) << "Space should exist!";
-  auto partIt = spaceIt->second->parts_.find(partId);
-  if (partIt != spaceIt->second->parts_.end()) {
-    LOG(INFO) << "[Space: " << spaceId << ", Part: " << partId << "] has existed!";
-    if (!raftPeers.empty()) {
-      partIt->second->checkAndResetPeers(raftPeers);
+                          const std::vector<HostAddr>& peers){
+  auto raw_path=std::string(spaces_[oldId]->parts_[partId]->engine()->getDataRoot());
+  auto new_path= folly::stringPrintf("%s%d",raw_path.substr(0,raw_path.rfind('/')+1).c_str(),spaceId);
+  KVEngine*  targetEngine = nullptr;
+  for (auto& engine:spaces_[spaceId]->engines_){
+    if (engine->getDataRoot() == new_path){
+      targetEngine = engine.get();
+      break;
     }
-    return;
   }
+  if (not targetEngine){
+    LOG(WARNING) << "Clone space" << spaceId << "failed, cannot find old space " << oldId;
+  }
+  spaces_[spaceId]->parts_.emplace(
+      partId, newPart(spaceId, partId, targetEngine, asLearner, peers));
+  LOG(INFO) << "Space " << spaceId << ", part " << partId << " has been cloned, asLearner "
+            << asLearner;
 
+}
+
+void NebulaStore::addPartNoCheckNoLock(nebula::GraphSpaceID spaceId, nebula::PartitionID partId, bool asLearner, const std::vector<HostAddr>& peers) {
   int32_t minIndex = -1;
   int32_t index = 0;
   int32_t minPartsNum = 0x7FFFFFFF;
-  auto& engines = spaceIt->second->engines_;
+  auto& engines = spaces_[spaceId]->engines_;
   for (auto& engine : engines) {
     if (engine->totalPartsNum() < minPartsNum) {
       minPartsNum = engine->totalPartsNum();
@@ -469,16 +528,50 @@ void NebulaStore::addPart(GraphSpaceID spaceId,
   CHECK_GE(minIndex, 0) << "engines number:" << engines.size();
   const auto& targetEngine = engines[minIndex];
 
-  Peers peersToPersist(raftPeers);
+  Peers peersToPersist(peers);
   if (asLearner) {
     peersToPersist.addOrUpdate(Peer(raftAddr_, Peer::Status::kLearner));
   }
   targetEngine->addPart(partId, peersToPersist);
 
-  spaceIt->second->parts_.emplace(
-      partId, newPart(spaceId, partId, targetEngine.get(), asLearner, raftPeers));
+  spaces_[spaceId]->parts_.emplace(
+      partId, newPart(spaceId, partId, targetEngine.get(), asLearner, peers));
   LOG(INFO) << "Space " << spaceId << ", part " << partId << " has been added, asLearner "
             << asLearner;
+}
+
+void NebulaStore::addPartNoCheck(nebula::GraphSpaceID spaceId, nebula::PartitionID partId, bool asLearner, const std::vector<HostAddr>& peers) {
+  folly::RWSpinLock::WriteHolder wh(&lock_);
+  addPartNoCheckNoLock(spaceId,partId,asLearner,peers);
+}
+
+void NebulaStore::addPart(GraphSpaceID spaceId,
+                          PartitionID partId,
+                          bool asLearner,
+                          const std::vector<HostAddr>& peers) {
+  folly::RWSpinLock::WriteHolder wh(&lock_);
+  std::vector<HostAddr> raftPeers;
+  for (auto& p : peers) {
+    raftPeers.push_back(getRaftAddr(p));
+  }
+
+  auto spaceIt = spaces_.find(spaceId);
+  CHECK(spaceIt != spaces_.end()) << "Space should exist!";
+  auto partIt = spaceIt->second->parts_.find(partId);
+  if (partIt != spaceIt->second->parts_.end()) {
+    LOG(INFO) << "[Space: " << spaceId << ", Part: " << partId << "] has existed!";
+    if (!raftPeers.empty()) {
+      partIt->second->checkAndResetPeers(raftPeers);
+    }
+    return;
+  }
+  auto oldId = options_.partMan_->spaceCloned(spaceId);
+  if (oldId)
+  {
+    clonePart(spaceId,oldId,partId,asLearner,raftPeers);
+    return;
+  }
+  addPartNoCheckNoLock(spaceId,partId,asLearner,raftPeers);
 }
 
 std::shared_ptr<Part> NebulaStore::newPart(GraphSpaceID spaceId,
