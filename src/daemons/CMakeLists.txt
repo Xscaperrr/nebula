@@ -113,6 +113,7 @@ nebula_add_executable(
         ${PROXYGEN_LIBRARIES}
         wangle
         curl
+        tantivysearch
 )
 
 nebula_add_executable(

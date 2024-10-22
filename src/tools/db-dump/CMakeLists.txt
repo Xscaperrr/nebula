@@ -16,6 +16,7 @@ nebula_add_executable(
         ${PROXYGEN_LIBRARIES}
         wangle
         curl
+        tantivysearch
 )
 
 #install(
