@@ -58,6 +58,8 @@ class UpdateVertexProcessor
     return returnPropsExp_;
   }
 
+  void UpdateFtIndexes(const cpp2::UpdateVertexRequest& req);
+
  private:
   std::unique_ptr<RuntimeContext> context_;
   bool insertable_{false};

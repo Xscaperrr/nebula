@@ -455,7 +455,40 @@ class UpdateTagNode : public UpdateNode<VertexID> {
               }
             }
           }
-
+          auto env = context_->env();
+          auto ftRet=env->indexMan_->getFTIndexes(context_->spaceId());
+          auto ftm = env->indexMan_->getFtManager();
+          if (!ftRet.ok()){
+            LOG(ERROR) << ftRet.status();
+          }
+          else {
+            auto ftIndexes = std::move(ftRet).value();
+            if(!ftIndexes.empty()){
+              for (auto& [ftName,ftIndex] : ftIndexes){
+                const auto schema_id = ftIndex.get_depend_schema();
+                if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type){
+                  continue;
+                }
+                const auto tag_id = schema_id.get_tag_id();
+                if (tagId_ != tag_id){
+                  continue;
+                }
+                auto fields = ftIndex.get_fields();
+                auto ftVal = std::string ();
+                for (auto& filed : fields){
+                  ftVal.append(" ");
+                  ftVal.append(props_[filed].getStr());
+                }
+                if (!ftm->getEngine(context_->spaceId(),ftName)){
+                  ftm->addEngine(context_->spaceId(),ftName);
+                }
+                auto engine =ftm->getEngine(context_->spaceId(),ftName);
+                engine->remove(vId);
+                engine->write(vId,ftVal);
+                engine->commit();
+              }
+            }
+          }
           // step 2, insert new vertex index
           if (!nReader) {
             nReader = RowReaderWrapper::getTagPropReader(

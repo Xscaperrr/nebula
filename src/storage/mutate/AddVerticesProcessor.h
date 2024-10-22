@@ -30,6 +30,8 @@ class AddVerticesProcessor : public BaseProcessor<cpp2::ExecResponse> {
 
   void doProcessWithIndex(const cpp2::AddVerticesRequest& req);
 
+  void insertFulltextIndex(const cpp2::AddVerticesRequest& req);
+
  private:
   AddVerticesProcessor(StorageEnv* env, const ProcessorCounters* counters)
       : BaseProcessor<cpp2::ExecResponse>(env, counters) {}

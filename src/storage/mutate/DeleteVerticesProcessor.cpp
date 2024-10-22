@@ -107,6 +107,7 @@ void DeleteVerticesProcessor::process(const cpp2::DeleteVerticesRequest& req) {
                                        });
     }
   }
+  deleteFtIndexes(req);
 }
 
 ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteVerticesProcessor::deleteVertices(
@@ -186,6 +187,45 @@ ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteVerticesProcessor::deleteVer
   }
 
   return encodeBatchValue(batchHolder->getBatch());
+}
+void DeleteVerticesProcessor::deleteFtIndexes(const cpp2::DeleteVerticesRequest& req) {
+  spaceId_ = req.get_space_id();
+  const auto& partVertices = req.get_parts();
+  auto ftm = env_->indexMan_->getFtManager();
+  auto ftRet=env_->indexMan_->getFTIndexes(spaceId_);
+  if (!ftRet.ok()){
+    LOG(ERROR) << ftRet.status();
+    return;
+  }
+  auto ftIndexes = std::move(ftRet).value();
+  if(ftIndexes.empty()){
+    return;
+  }
+  auto engines = std::vector<SearchEngine*>();
+
+  for (auto& [ftName,ftIndex] : ftIndexes){
+    const auto schema_id = ftIndex.get_depend_schema();
+    if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type){
+      continue;
+    }
+    const auto tag_id = schema_id.get_tag_id();
+    if (!ftm->getEngine(spaceId_,ftName)){
+      ftm->addEngine(spaceId_,ftName);
+    }
+    engines.push_back(ftm->getEngine(spaceId_,ftName));
+  }
+  for (auto& part : partVertices) {
+    const auto& vertexIds = part.second;
+    auto code = nebula::cpp2::ErrorCode::SUCCEEDED;
+    for (auto& vid : vertexIds) {
+      for (auto& engine : engines){
+        engine->remove(vid.getStr().c_str());
+      }
+    }
+  }
+  for (auto& engine:engines){
+    engine->commit();
+  }
 }
 
 }  // namespace storage

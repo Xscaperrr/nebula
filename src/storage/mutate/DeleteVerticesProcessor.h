@@ -32,6 +32,7 @@ class DeleteVerticesProcessor : public BaseProcessor<cpp2::ExecResponse> {
   ErrorOr<nebula::cpp2::ErrorCode, std::string> deleteVertices(PartitionID partId,
                                                                const std::vector<Value>& vertices,
                                                                std::vector<VMLI>& target);
+  void deleteFtIndexes(const cpp2::DeleteVerticesRequest& req);
 
  private:
   GraphSpaceID spaceId_;

@@ -276,6 +276,7 @@ nebula::cpp2::ErrorCode UpdateVertexProcessor::buildTagContext(
 void UpdateVertexProcessor::onProcessFinished() {
   resp_.props_ref() = std::move(resultDataSet_);
 }
+void UpdateVertexProcessor::UpdateFtIndexes(const cpp2::UpdateVertexRequest& req) {}
 
 }  // namespace storage
 }  // namespace nebula

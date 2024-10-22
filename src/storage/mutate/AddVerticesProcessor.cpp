@@ -6,6 +6,7 @@
 #include "storage/mutate/AddVerticesProcessor.h"
 
 #include <algorithm>
+#include <unordered_map>
 
 #include "codec/RowWriterV2.h"
 #include "common/memory/MemoryTracker.h"
@@ -15,7 +16,6 @@
 #include "common/utils/OperationKeyUtils.h"
 #include "storage/StorageFlags.h"
 #include "storage/stats/StorageStats.h"
-
 namespace nebula {
 namespace storage {
 
@@ -69,6 +69,7 @@ void AddVerticesProcessor::process(const cpp2::AddVerticesRequest& req) {
   } else {
     doProcessWithIndex(req);
   }
+  insertFulltextIndex(req);
 }
 
 void AddVerticesProcessor::doProcess(const cpp2::AddVerticesRequest& req) {
@@ -388,6 +389,73 @@ void AddVerticesProcessor::deleteDupVid(std::vector<cpp2::NewVertex>& vertices) 
         iter = decltype(iter)(vertices.erase(std::next(iter).base()));
       } else {
         ++iter;
+      }
+    }
+  }
+}
+void AddVerticesProcessor::insertFulltextIndex(const cpp2::AddVerticesRequest& req) {
+  const auto& partVertices = req.get_parts();
+  const auto& propNamesMap = req.get_prop_names();
+
+  auto ftRet=env_->indexMan_->getFTIndexes(spaceId_);
+  if (!ftRet.ok()){
+    LOG(ERROR) << ftRet.status();
+    return;
+  }
+  auto ftm =env_->indexMan_->getFtManager();
+  auto ftIndexes = std::move(ftRet).value();
+  if(ftIndexes.empty()){
+    return;
+  }
+  auto ftMap =std::unordered_map<SchemaID ,std::unordered_map<string,SearchEngine*>>();
+
+  for (auto& [ftName,ftIndex] : ftIndexes){
+      const auto schema_id = ftIndex.get_depend_schema();
+      if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type){
+        continue;
+      }
+      const auto tag_id = schema_id.get_tag_id();
+      if (ftMap.find(tag_id) == ftMap.end()){
+        ftMap[tag_id]=std::unordered_map<string,SearchEngine*>();
+      }
+      if (!ftm->getEngine(spaceId_,ftName)){
+        ftm->addEngine(spaceId_,ftName);
+      }
+      ftMap[tag_id][ftName] = ftm->getEngine(spaceId_,ftName);
+  }
+
+  for (const auto& part : partVertices) {
+    auto partId = part.first;
+    const auto& vertices = part.second;
+    deleteDupVid(const_cast<std::vector<cpp2::NewVertex>&>(vertices));
+    for (const auto& vertex : vertices) {
+      auto vid = vertex.get_id().getStr();
+      const auto& newTags = vertex.get_tags();
+
+      for (const auto& newTag : newTags) {
+        auto tagId = newTag.get_tag_id();
+        if (ftMap.find(tagId) == ftMap.end()){
+          continue;
+        }
+        VLOG(3) << "PartitionID: " << partId << ", VertexID: " << vid << ", TagID: " << tagId;
+        const auto& props = newTag.get_props();
+        for (const auto& [ftName,engine] : ftMap[tagId]){
+          auto& fields = ftIndexes[ftName].get_fields();
+          std::string data;
+          auto& pMap = propNamesMap.at(tagId);
+          for(size_t i =0;i < pMap.size();i++){
+            if(std::find(fields.begin(), fields.end(),pMap[i]) != fields.end()){
+              data.append(" ");
+              data.append(props[i].getStr());
+            }
+          }
+          engine->write(vid.c_str(),data.c_str());
+        }
+      }
+    }
+    for (auto& m : ftMap){
+      for (auto& mm :m.second){
+        mm.second->commit();
       }
     }
   }

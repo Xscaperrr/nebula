@@ -89,6 +89,7 @@ void DeleteTagsProcessor::process(const cpp2::DeleteTagsRequest& req) {
                                        });
     }
   }
+  deleteFtIndexes(req);
 }
 
 ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteTagsProcessor::deleteTags(
@@ -153,6 +154,48 @@ ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteTagsProcessor::deleteTags(
     }
   }
   return encodeBatchValue(batchHolder->getBatch());
+}
+void DeleteTagsProcessor::deleteFtIndexes(const cpp2::DeleteTagsRequest& req) {
+  spaceId_ = req.get_space_id();
+  const auto& partVertices = req.get_parts();
+  auto ftm = env_->indexMan_->getFtManager();
+  auto ftRet=env_->indexMan_->getFTIndexes(spaceId_);
+  if (!ftRet.ok()){
+    LOG(ERROR) << ftRet.status();
+    return;
+  }
+  auto ftIndexes = std::move(ftRet).value();
+  if(ftIndexes.empty()){
+    return;
+  }
+  auto engines = std::vector<SearchEngine*>();
+
+  const auto& parts = req.get_parts();
+  const auto& targetTags = parts.begin()->second.front().get_tags();
+  for (auto& [ftName,ftIndex] : ftIndexes){
+    const auto schema_id = ftIndex.get_depend_schema();
+    if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type){
+      continue;
+    }
+    const auto tag_id = schema_id.get_tag_id();
+    if (std::find(targetTags.begin(), targetTags.end(), tag_id) == targetTags.end()){
+      continue;
+    }
+    if (!ftm->getEngine(spaceId_,ftName)){
+      ftm->addEngine(spaceId_,ftName);
+    }
+    engines.push_back(ftm->getEngine(spaceId_,ftName));
+  }
+  for(auto& engine : engines){
+    for (const auto& part : parts) {
+      const auto& delTags = part.second;
+      for (const auto& entry : delTags) {
+        const auto& vId = entry.get_id().getStr();
+        engine->remove(vId.c_str());
+      }
+    }
+    engine->commit();
+  }
 }
 
 }  // namespace storage
