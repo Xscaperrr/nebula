@@ -5,6 +5,7 @@ use tantivy::collector::TopDocs;
 use tantivy::indexer::NoMergePolicy;
 use tantivy::query::TermQuery;
 use tantivy::schema::{Field, IndexRecordOption, Schema, STORED, STRING, TextFieldIndexing, TextOptions, Value};
+use std::sync::{Arc, RwLock};
 
 pub struct SearchResult {
     title: String,
@@ -21,8 +22,7 @@ impl SearchResult{
     }
 }
 pub struct SearchEngine {
-    schema: Schema,
-    index_writer: IndexWriter,
+    index_writer: Arc<RwLock<IndexWriter>>,
     title : Field,
     body : Field,
     index_reader: IndexReader
@@ -51,12 +51,10 @@ impl SearchEngine {
             .register("jieba", tokenizer);
         let title = schema.get_field("title").unwrap();
         let body = schema.get_field("body").unwrap();
-        let index_writer: IndexWriter = index.writer(50_000_000).unwrap();
-        index_writer.set_merge_policy(Box::new(NoMergePolicy));
+        let index_writer: Arc<RwLock<IndexWriter>> = Arc::new(RwLock::new(index.writer(50_000_000).unwrap()));
+        index_writer.read().unwrap().set_merge_policy(Box::new(NoMergePolicy));
         let index_reader = index.reader().unwrap();
-
         SearchEngine {
-            schema,
             index_writer,
             title,
             body,
@@ -69,13 +67,12 @@ impl SearchEngine {
         index.tokenizers()
             .register("jieba", tokenizer);
         let schema = index.schema();
-        let index_writer: IndexWriter = index.writer(50_000_000).unwrap();
-        index_writer.set_merge_policy(Box::new(NoMergePolicy));
+        let index_writer: Arc<RwLock<IndexWriter>> = Arc::new(RwLock::new(index.writer(50_000_000).unwrap()));
+        index_writer.read().unwrap().set_merge_policy(Box::new(NoMergePolicy));
         let index_reader = index.reader().unwrap();
         let title = schema.get_field("title").unwrap();
         let body = schema.get_field("body").unwrap();
         SearchEngine {
-            schema,
             index_writer,
             title,
             body,
@@ -83,20 +80,18 @@ impl SearchEngine {
         }
     }
     pub fn write(&self, key : &str,value : &str) {
-        self.index_writer.add_document(doc!(
+        self.index_writer.read().unwrap().add_document(doc!(
             self.title => key,
             self.body => value
         )).unwrap();
     }
     pub fn remove(&self, key : &str){
-        self.index_writer.delete_term(Term::from_field_text( self.title,key));
+        self.index_writer.read().unwrap().delete_term(Term::from_field_text( self.title,key));
     }
     pub fn commit(&mut self){
-        self.index_writer.commit().unwrap();
+        self.index_writer.write().unwrap().commit().unwrap();
     }
     pub fn search(&self, content : &str , limit : usize) -> Vec<SearchResult> {
-        // 手动触发更新,否则存在10微秒的时差可能影响测试结果
-        self.index_reader.reload().unwrap();
         let term = Term::from_field_text(self.body, content);
         let searcher = self.index_reader.searcher();
         let term_query = TermQuery::new(term, IndexRecordOption::Basic);
