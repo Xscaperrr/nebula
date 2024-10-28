@@ -14,12 +14,11 @@ using string = std::string;
 
 class FulltextSearchEngineManager {
  public:
- FulltextSearchEngineManager(const std::string& path_string);
+ explicit FulltextSearchEngineManager(const std::string& path_string);
  ~FulltextSearchEngineManager();
  bool addEngine(int32_t spaceId,const string& indexName);
  bool removeEngine(int32_t spaceId,const string& indexName);
- void write(int32_t spaceId,const string& indexName,std::vector<string> data);
- void remove(int32_t spaceId,const string& indexName,std::vector<string> data);
+ bool removeAllEngine(int32_t spaceId);
 SearchEngine* getEngine(int32_t spaceId,const string& indexName);
  static bool test(){return false;}
  private:

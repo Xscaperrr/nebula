@@ -51,29 +51,13 @@ bool FulltextSearchEngineManager::removeEngine(int32_t spaceId, const string& in
   }
   return true;
 }
-void FulltextSearchEngineManager::write(int32_t spaceId,
-                                        const string& indexName,
-                                        std::vector<string> data) {
-  if (engines_.find(spaceId) == engines_.end() ||
-      engines_[spaceId].find(indexName) == engines_[spaceId].end()) {
-    return;
-  }
-  auto engine = engines_[spaceId][indexName];
-//  for(auto& s : data){
-//    engine->write()
-//  }
 
-}
-void FulltextSearchEngineManager::remove(int32_t spaceId,
-                                         const string& indexName,
-                                         std::vector<string> data) {
 
-}
 FulltextSearchEngineManager::~FulltextSearchEngineManager() {
-  for (auto& [_,spaceEngines] : engines_){
-    for (const auto& [_,engine] : spaceEngines){
+  for (auto& spaceEngines : engines_){
+    for (const auto& engine_pair : spaceEngines.second){
       // 将c++指针转换回rust智能指针,以析构SearchEngine指针
-      auto box =rust::Box<SearchEngine>::from_raw(engine);
+      auto box =rust::Box<SearchEngine>::from_raw(engine_pair.second);
     }
   }
 }
@@ -84,4 +68,15 @@ SearchEngine* FulltextSearchEngineManager::getEngine(int32_t spaceId, const stri
     return nullptr;
   }
   return engines_[spaceId][indexName];
+}
+bool FulltextSearchEngineManager::removeAllEngine(int32_t spaceId) {
+  if (engines_.find(spaceId) == engines_.end()) {
+    return false;
+  }
+  engines_[spaceId].clear();
+  auto path = root_ / std::to_string(spaceId);
+  if (exists(path)) {
+    remove_all(path);
+  }
+  return true;
 }
