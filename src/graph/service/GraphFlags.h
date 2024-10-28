@@ -73,5 +73,6 @@ DECLARE_bool(enable_async_gc);
 DECLARE_uint32(gc_worker_size);
 
 DECLARE_bool(graph_use_vertex_key);
+DECLARE_bool(enable_builtin_fulltextsearh);
 
 #endif  // GRAPH_GRAPHFLAGS_H_

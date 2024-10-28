@@ -48,3 +48,5 @@ DEFINE_bool(query_concurrently,
             "go are supported");
 
 DEFINE_bool(use_vertex_key, false, "whether allow insert or query the vertex key");
+
+DEFINE_string(fulltext_engine_root,"/opt/lwq/FtTest","path to store fulltext index data");

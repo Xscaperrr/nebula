@@ -251,7 +251,7 @@ bool StorageServer::start() {
   schemaMan_ = meta::ServerBasedSchemaManager::create(metaClient_.get());
 
   LOG(INFO) << "Init index manager";
-  indexMan_ = meta::ServerBasedIndexManager::create(metaClient_.get(),"/opt/lwq/FtTest");
+  indexMan_ = meta::ServerBasedIndexManager::create(metaClient_.get(),FLAGS_fulltext_engine_root);
 
   LOG(INFO) << "Init kvstore";
   kvstore_ = getStoreInstance();

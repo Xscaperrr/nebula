@@ -8,6 +8,8 @@
 
 #include "meta/processors/job/RebuildJobExecutor.h"
 
+DECLARE_bool(enable_builtin_fulltextsearh);
+
 namespace nebula {
 namespace meta {
 
@@ -19,7 +21,9 @@ class RebuildFTJobExecutor : public RebuildJobExecutor {
                        AdminClient* adminClient,
                        const std::vector<std::string>& paras)
       : RebuildJobExecutor(space, jobId, kvstore, adminClient, std::move(paras)) {
-    toHost_ = TargetHosts::LISTENER;
+    if (!FLAGS_enable_builtin_fulltextsearh){
+      toHost_ = TargetHosts::LISTENER ;
+    }
   }
 
   nebula::cpp2::ErrorCode stop() override {

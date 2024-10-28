@@ -21,7 +21,6 @@
 #include "graph/util/SchemaUtil.h"
 #include "interface/gen-cpp2/meta_types.h"
 #include "parser/MaintainSentences.h"
-
 namespace nebula {
 namespace graph {
 
@@ -615,13 +614,16 @@ Status CreateFTIndexValidator::validateImpl() {
   if (!ok) {
     return Status::SyntaxError("Fulltext index name can only contain [_0-9a-z].");
   }
-  auto esAdapterRet = FTIndexUtils::getESAdapter(qctx_->getMetaClient());
-  NG_RETURN_IF_ERROR(esAdapterRet);
-  auto esAdapter = std::move(esAdapterRet).value();
-  auto existResult = esAdapter.isIndexExist(name.toString());
-  NG_RETURN_IF_ERROR(existResult);
-  if (existResult.value()) {
-    return Status::Error(fmt::format("text search index exist : {}", name));
+
+  if (!FLAGS_enable_builtin_fulltextsearh){
+    auto esAdapterRet = FTIndexUtils::getESAdapter(qctx_->getMetaClient());
+    NG_RETURN_IF_ERROR(esAdapterRet);
+    auto esAdapter = std::move(esAdapterRet).value();
+    auto existResult = esAdapter.isIndexExist(name.toString());
+    NG_RETURN_IF_ERROR(existResult);
+    if (existResult.value()) {
+      return Status::Error(fmt::format("text search index exist : {}", name));
+    }
   }
   auto space = vctx_->whichSpace();
   auto status = sentence->isEdge()

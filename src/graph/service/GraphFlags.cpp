@@ -118,3 +118,4 @@ DEFINE_uint32(
     "Background garbage clean workers, default number is 0 which means using hardware core size.");
 
 DEFINE_bool(graph_use_vertex_key, false, "whether allow insert or query the vertex key");
+DEFINE_bool(enable_builtin_fulltextsearh,true,"whether use storage builtin fulltext search engine");

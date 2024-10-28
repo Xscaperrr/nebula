@@ -36,4 +36,6 @@ DECLARE_bool(query_concurrently);
 
 DECLARE_bool(use_vertex_key);
 
+DECLARE_string(fulltext_engine_root);
+
 #endif  // STORAGE_STORAGEFLAGS_H_
