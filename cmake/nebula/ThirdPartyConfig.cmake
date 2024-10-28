@@ -109,7 +109,7 @@ find_package(Rocksdb REQUIRED)
 find_package(Snappy REQUIRED)
 find_package(Wangle REQUIRED)
 find_package(ZLIB REQUIRED)
-find_package(Zstd REQUIRED)
+#find_package(Zstd REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(Boost REQUIRED)
 find_package(Libunwind REQUIRED)
@@ -153,7 +153,7 @@ set(PROXYGEN_LIBRARIES
 set(ROCKSDB_LIBRARIES ${Rocksdb_LIBRARY})
 
 # All compression libraries
-set(COMPRESSION_LIBRARIES bz2 snappy zstd z lz4)
+set(COMPRESSION_LIBRARIES bz2 snappy z lz4)
 if (LIBLZMA_FOUND)
     include_directories(SYSTEM ${LIBLZMA_INCLUDE_DIRS})
     list(APPEND COMPRESSION_LIBRARIES ${LIBLZMA_LIBRARIES})

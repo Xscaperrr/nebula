@@ -14,19 +14,19 @@
 #  Zstd_LIBRARY          The Zstd library.
 #  Zstd_BIN              The Zstd binary.
 
-#find_path(Zstd_INCLUDE_DIR NAMES zstd.h)
-#find_library(Zstd_LIBRARY NAMES libzstd.a)
-#
-#if(Zstd_INCLUDE_DIR AND Zstd_LIBRARY)
-#    set(Zstd_FOUND TRUE)
-#    mark_as_advanced(
-#        Zstd_INCLUDE_DIR
-#        Zstd_LIBRARY
-#    )
-#endif()
-#
-#if(NOT Zstd_FOUND)
-#    message(FATAL_ERROR "Zstd doesn't exist")
-#endif()
+find_path(Zstd_INCLUDE_DIR NAMES zstd.h)
+find_library(Zstd_LIBRARY NAMES libzstd.a)
+
+if(Zstd_INCLUDE_DIR AND Zstd_LIBRARY)
+    set(Zstd_FOUND TRUE)
+    mark_as_advanced(
+        Zstd_INCLUDE_DIR
+        Zstd_LIBRARY
+    )
+endif()
+
+if(NOT Zstd_FOUND)
+    message(FATAL_ERROR "Zstd doesn't exist")
+endif()
 
 
