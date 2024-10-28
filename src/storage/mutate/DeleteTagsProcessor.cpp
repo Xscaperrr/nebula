@@ -157,7 +157,6 @@ ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteTagsProcessor::deleteTags(
 }
 void DeleteTagsProcessor::deleteFtIndexes(const cpp2::DeleteTagsRequest& req) {
   spaceId_ = req.get_space_id();
-  const auto& partVertices = req.get_parts();
   auto ftm = env_->indexMan_->getFtManager();
   auto ftRet=env_->indexMan_->getFTIndexes(spaceId_);
   if (!ftRet.ok()){

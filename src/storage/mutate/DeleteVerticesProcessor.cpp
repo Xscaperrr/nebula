@@ -208,7 +208,6 @@ void DeleteVerticesProcessor::deleteFtIndexes(const cpp2::DeleteVerticesRequest&
     if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type){
       continue;
     }
-    const auto tag_id = schema_id.get_tag_id();
     if (!ftm->getEngine(spaceId_,ftName)){
       ftm->addEngine(spaceId_,ftName);
     }
@@ -216,7 +215,6 @@ void DeleteVerticesProcessor::deleteFtIndexes(const cpp2::DeleteVerticesRequest&
   }
   for (auto& part : partVertices) {
     const auto& vertexIds = part.second;
-    auto code = nebula::cpp2::ErrorCode::SUCCEEDED;
     for (auto& vid : vertexIds) {
       for (auto& engine : engines){
         engine->remove(vid.getStr().c_str());
