@@ -205,6 +205,7 @@ using namespace nebula;
 %token KW_GROUP KW_ZONE KW_GROUPS KW_ZONES KW_INTO KW_NEW
 %token KW_LISTENER KW_ELASTICSEARCH KW_FULLTEXT KW_HTTPS KW_HTTP
 %token KW_AUTO KW_ES_QUERY KW_ANALYZER
+%token KW_AUTO KW_FT_QUERY KW_ANALYZER
 %token KW_TEXT KW_SEARCH KW_CLIENTS KW_SIGN KW_SERVICE KW_TEXT_SEARCH
 %token KW_ANY KW_SINGLE KW_NONE
 %token KW_REDUCE
@@ -549,6 +550,7 @@ unreserved_keyword
     | KW_STATUS             { $$ = new std::string("status"); }
     | KW_AUTO               { $$ = new std::string("auto"); }
     | KW_ES_QUERY           { $$ = new std::string("es_query"); }
+    | KW_FT_QUERY           { $$ = new std::string("ft_query"); }
     | KW_TEXT               { $$ = new std::string("text"); }
     | KW_SEARCH             { $$ = new std::string("search"); }
     | KW_CLIENTS            { $$ = new std::string("clients"); }
@@ -2155,6 +2157,12 @@ text_search_argument
 text_search_expression
     : KW_ES_QUERY L_PAREN text_search_argument R_PAREN {
         $$ = TextSearchExpression::makeQuery(qctx->objPool(), $3);
+    }
+    ;
+
+text_search_expression
+    : KW_FT_QUERY L_PAREN text_search_argument R_PAREN {
+        $$ = TextSearchExpression::makeFTQuery(qctx->objPool(), $3);
     }
     ;
 

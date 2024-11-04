@@ -293,6 +293,7 @@ LABEL_FULL_WIDTH            {CN_EN_FULL_WIDTH}{CN_EN_NUM_FULL_WIDTH}*
 "ANALYZER"                  { return TokenType::KW_ANALYZER; }
 "AUTO"                      { return TokenType::KW_AUTO; }
 "ES_QUERY"                  { return TokenType::KW_ES_QUERY; }
+"FT_QUERY"                  { return TokenType::KW_FT_QUERY; }
 "TEXT"                      { return TokenType::KW_TEXT; }
 "SEARCH"                    { return TokenType::KW_SEARCH; }
 "CLIENTS"                   { return TokenType::KW_CLIENTS; }

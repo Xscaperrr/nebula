@@ -107,6 +107,7 @@ class Expression {
     kSubscriptRange,
 
     kMatchPathPattern,
+    kFTQUERY
   };
 
   Expression(ObjectPool* pool, Kind kind);
