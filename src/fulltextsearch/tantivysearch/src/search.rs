@@ -29,8 +29,8 @@ pub struct SearchEngine {
 
 }
 impl SearchEngine {
-    pub fn new(index_path: &str) -> SearchEngine {
-        let path = Path::new(index_path);
+    pub fn new(index_path: String) -> SearchEngine {
+        let path = Path::new(index_path.as_str());
         if path.exists(){
             fs::remove_dir_all(path).unwrap();
         }
@@ -61,7 +61,7 @@ impl SearchEngine {
             index_reader
         }
     }
-    pub fn load(index_path: &str) -> SearchEngine{
+    pub fn load(index_path: String) -> SearchEngine{
         let index = Index::open_in_dir(index_path).unwrap();
         let tokenizer = tantivy_jieba::JiebaTokenizer {};
         index.tokenizers()
@@ -79,20 +79,20 @@ impl SearchEngine {
             index_reader
         }
     }
-    pub fn write(&self, key : &str,value : &str) {
+    pub fn write(&self, key : String,value : String) {
         self.index_writer.read().unwrap().add_document(doc!(
             self.title => key,
             self.body => value
         )).unwrap();
     }
-    pub fn remove(&self, key : &str){
-        self.index_writer.read().unwrap().delete_term(Term::from_field_text( self.title,key));
+    pub fn remove(&self, key : String){
+        self.index_writer.read().unwrap().delete_term(Term::from_field_text( self.title,key.as_str()));
     }
     pub fn commit(&mut self){
         self.index_writer.write().unwrap().commit().unwrap();
     }
-    pub fn search(&self, content : &str , limit : usize) -> Vec<SearchResult> {
-        let term = Term::from_field_text(self.body, content);
+    pub fn search(&self, content : String , limit : usize) -> Vec<SearchResult> {
+        let term = Term::from_field_text(self.body, content.as_str());
         let searcher = self.index_reader.searcher();
         let term_query = TermQuery::new(term, IndexRecordOption::Basic);
         let top_docs = searcher.search(&term_query, &TopDocs::with_limit(limit)).unwrap();

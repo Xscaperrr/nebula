@@ -37,7 +37,7 @@ template <typename T>
 #ifndef CXXBRIDGE1_RUST_STRING
 #define CXXBRIDGE1_RUST_STRING
 class String final {
- public:
+public:
   String() noexcept;
   String(const String &) noexcept;
   String(String &&) noexcept;
@@ -91,7 +91,7 @@ class String final {
 
   String(unsafe_bitcopy_t, const String &) noexcept;
 
- private:
+private:
   struct lossy_t;
   String(lossy_t, const char *, std::size_t) noexcept;
   String(lossy_t, const char16_t *, std::size_t) noexcept;
@@ -100,53 +100,6 @@ class String final {
   std::array<std::uintptr_t, 3> repr;
 };
 #endif // CXXBRIDGE1_RUST_STRING
-
-#ifndef CXXBRIDGE1_RUST_STR
-#define CXXBRIDGE1_RUST_STR
-class Str final {
- public:
-  Str() noexcept;
-  Str(const String &) noexcept;
-  Str(const std::string &);
-  Str(const char *);
-  Str(const char *, std::size_t);
-
-  Str &operator=(const Str &) &noexcept = default;
-
-  explicit operator std::string() const;
-
-  const char *data() const noexcept;
-  std::size_t size() const noexcept;
-  std::size_t length() const noexcept;
-  bool empty() const noexcept;
-
-  Str(const Str &) noexcept = default;
-  ~Str() noexcept = default;
-
-  using iterator = const char *;
-  using const_iterator = const char *;
-  const_iterator begin() const noexcept;
-  const_iterator end() const noexcept;
-  const_iterator cbegin() const noexcept;
-  const_iterator cend() const noexcept;
-
-  bool operator==(const Str &) const noexcept;
-  bool operator!=(const Str &) const noexcept;
-  bool operator<(const Str &) const noexcept;
-  bool operator<=(const Str &) const noexcept;
-  bool operator>(const Str &) const noexcept;
-  bool operator>=(const Str &) const noexcept;
-
-  void swap(Str &) noexcept;
-
- private:
-  class uninit;
-  Str(uninit) noexcept;
-  friend impl<Str>;
-
-  std::array<std::uintptr_t, 2> repr;
-};
-#endif // CXXBRIDGE1_RUST_STR
 
 #ifndef CXXBRIDGE1_RUST_SLICE
 #define CXXBRIDGE1_RUST_SLICE
@@ -166,7 +119,7 @@ struct copy_assignable_if<false> {
 template <typename T>
 class Slice final
     : private detail::copy_assignable_if<std::is_const<T>::value> {
- public:
+public:
   using value_type = T;
 
   Slice() noexcept;
@@ -197,7 +150,7 @@ class Slice final
 
   void swap(Slice &) noexcept;
 
- private:
+private:
   class uninit;
   Slice(uninit) noexcept;
   friend impl<Slice>;
@@ -210,7 +163,7 @@ class Slice final
 
 template <typename T>
 class Slice<T>::iterator final {
- public:
+public:
   using iterator_category = std::random_access_iterator_tag;
   using value_type = T;
   using difference_type = std::ptrdiff_t;
@@ -239,7 +192,7 @@ class Slice<T>::iterator final {
   bool operator>(const iterator &) const noexcept;
   bool operator>=(const iterator &) const noexcept;
 
- private:
+private:
   friend class Slice;
   void *pos;
   std::size_t stride;
@@ -446,7 +399,7 @@ void Slice<T>::swap(Slice &rhs) noexcept {
 #define CXXBRIDGE1_RUST_BOX
 template <typename T>
 class Box final {
- public:
+public:
   using element_type = T;
   using const_pointer =
       typename std::add_pointer<typename std::add_const<T>::type>::type;
@@ -477,7 +430,7 @@ class Box final {
 
   /* Deprecated */ using value_type = element_type;
 
- private:
+private:
   class uninit;
   class allocation;
   Box(uninit) noexcept;
@@ -496,7 +449,7 @@ class Box<T>::allocation {
   static T *alloc() noexcept;
   static void dealloc(T *) noexcept;
 
- public:
+public:
   allocation() noexcept : ptr(alloc()) {}
   ~allocation() noexcept {
     if (this->ptr) {
@@ -609,7 +562,7 @@ struct unsafe_bitcopy_t final {
 #define CXXBRIDGE1_RUST_VEC
 template <typename T>
 class Vec final {
- public:
+public:
   using value_type = T;
 
   Vec() noexcept;
@@ -659,7 +612,7 @@ class Vec final {
 
   Vec(unsafe_bitcopy_t, const Vec &) noexcept;
 
- private:
+private:
   void reserve_total(std::size_t new_cap) noexcept;
   void set_len(std::size_t len) noexcept;
   void drop() noexcept;
@@ -846,7 +799,7 @@ Vec<T>::Vec(unsafe_bitcopy_t, const Vec &bits) noexcept : repr(bits.repr) {}
 #ifndef CXXBRIDGE1_RUST_OPAQUE
 #define CXXBRIDGE1_RUST_OPAQUE
 class Opaque {
- public:
+public:
   Opaque() = delete;
   Opaque(const Opaque &) = delete;
   ~Opaque() = delete;
@@ -929,13 +882,13 @@ struct SearchResult;
 #ifndef CXXBRIDGE1_STRUCT_SearchEngine
 #define CXXBRIDGE1_STRUCT_SearchEngine
 struct SearchEngine final : public ::rust::Opaque {
-  void write(::rust::Str key, ::rust::Str value) noexcept;
+  void write(::rust::String key, ::rust::String value) noexcept;
   void commit() noexcept;
-  void remove(::rust::Str key) const noexcept;
-  ::rust::Vec<::SearchResult> search(::rust::Str content, ::std::size_t limit) const noexcept;
+  void remove(::rust::String key) const noexcept;
+  ::rust::Vec<::SearchResult> search(::rust::String content, ::std::size_t limit) const noexcept;
   ~SearchEngine() = delete;
 
- private:
+private:
   friend ::rust::layout;
   struct layout {
     static ::std::size_t size() noexcept;
@@ -951,7 +904,7 @@ struct SearchResult final : public ::rust::Opaque {
   float get_score() const noexcept;
   ~SearchResult() = delete;
 
- private:
+private:
   friend ::rust::layout;
   struct layout {
     static ::std::size_t size() noexcept;
@@ -960,6 +913,6 @@ struct SearchResult final : public ::rust::Opaque {
 };
 #endif // CXXBRIDGE1_STRUCT_SearchResult
 
-::rust::Box<::SearchEngine> new_search_engine(::rust::Str path) noexcept;
+::rust::Box<::SearchEngine> new_search_engine(::rust::String path) noexcept;
 
-::rust::Box<::SearchEngine> load_search_engine(::rust::Str path) noexcept;
+::rust::Box<::SearchEngine> load_search_engine(::rust::String path) noexcept;
