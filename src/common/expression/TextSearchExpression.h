@@ -49,6 +49,10 @@ class TextSearchExpression : public Expression {
     return pool->makeAndAdd<TextSearchExpression>(pool, Kind::kESQUERY, arg);
   }
 
+  static TextSearchExpression* makeFTQuery(ObjectPool* pool, TextSearchArgument* arg) {
+    return pool->makeAndAdd<TextSearchExpression>(pool, Kind::kFTQUERY, arg);
+  }
+
   static TextSearchExpression* make(ObjectPool* pool, Kind kind, TextSearchArgument* arg) {
     return pool->makeAndAdd<TextSearchExpression>(pool, kind, arg);
   }

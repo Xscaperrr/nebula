@@ -38,6 +38,10 @@ std::string TextSearchExpression::toString() const {
       buf = "ES_QUERY(";
       break;
     }
+    case Kind::kFTQUERY: {
+      buf = "FT_QUERY(";
+      break;
+    }
     default: {
       DLOG(FATAL) << "Illegal kind for text search expression: " << static_cast<int>(kind());
       buf = "invalid text search expression(";
