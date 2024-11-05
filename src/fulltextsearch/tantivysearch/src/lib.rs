@@ -10,6 +10,7 @@ mod ffi {
         pub fn write(&mut self, key : String,value : String);
         pub fn commit(&mut self);
         pub fn remove(&self ,key : String);
+        pub fn remove_all(&self);
         pub fn search(&self, content : String , limit : usize) -> Vec<SearchResult>;
         fn new_search_engine(path: String)-> Box<SearchEngine>;
         fn load_search_engine(path: String) -> Box<SearchEngine>;

@@ -88,6 +88,9 @@ impl SearchEngine {
     pub fn remove(&self, key : String){
         self.index_writer.read().unwrap().delete_term(Term::from_field_text( self.title,key.as_str()));
     }
+    pub fn remove_all(&self){
+            self.index_writer.read().unwrap().delete_all_documents().unwrap();
+        }
     pub fn commit(&mut self){
         self.index_writer.write().unwrap().commit().unwrap();
     }
