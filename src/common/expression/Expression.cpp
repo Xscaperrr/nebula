@@ -516,6 +516,10 @@ Expression* Expression::decode(ObjectPool* pool, Expression::Decoder& decoder) {
       LOG(FATAL) << "Should not decode text search expression";
       return exp;
     }
+    case Expression::Kind::kFTQUERY: {
+      LOG(FATAL) << "Should not decode text search expression";
+      return exp;
+    }
     case Expression::Kind::kMatchPathPattern: {
       LOG(FATAL) << "Should not decode match path pattern expression.";
       return exp;
@@ -720,6 +724,9 @@ std::ostream& operator<<(std::ostream& os, Expression::Kind kind) {
       break;
     case Expression::Kind::kESQUERY:
       os << "ESQuery";
+      break;
+    case Expression::Kind::kFTQUERY:
+      os << "FTQuery";
       break;
     case Expression::Kind::kListComprehension:
       os << "ListComprehension";

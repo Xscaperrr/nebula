@@ -101,53 +101,6 @@ private:
 };
 #endif // CXXBRIDGE1_RUST_STRING
 
-#ifndef CXXBRIDGE1_RUST_STR
-#define CXXBRIDGE1_RUST_STR
-class Str final {
-public:
-  Str() noexcept;
-  Str(const String &) noexcept;
-  Str(const std::string &);
-  Str(const char *);
-  Str(const char *, std::size_t);
-
-  Str &operator=(const Str &) &noexcept = default;
-
-  explicit operator std::string() const;
-
-  const char *data() const noexcept;
-  std::size_t size() const noexcept;
-  std::size_t length() const noexcept;
-  bool empty() const noexcept;
-
-  Str(const Str &) noexcept = default;
-  ~Str() noexcept = default;
-
-  using iterator = const char *;
-  using const_iterator = const char *;
-  const_iterator begin() const noexcept;
-  const_iterator end() const noexcept;
-  const_iterator cbegin() const noexcept;
-  const_iterator cend() const noexcept;
-
-  bool operator==(const Str &) const noexcept;
-  bool operator!=(const Str &) const noexcept;
-  bool operator<(const Str &) const noexcept;
-  bool operator<=(const Str &) const noexcept;
-  bool operator>(const Str &) const noexcept;
-  bool operator>=(const Str &) const noexcept;
-
-  void swap(Str &) noexcept;
-
-private:
-  class uninit;
-  Str(uninit) noexcept;
-  friend impl<Str>;
-
-  std::array<std::uintptr_t, 2> repr;
-};
-#endif // CXXBRIDGE1_RUST_STR
-
 #ifndef CXXBRIDGE1_RUST_SLICE
 #define CXXBRIDGE1_RUST_SLICE
 namespace detail {
@@ -929,10 +882,10 @@ struct SearchResult;
 #ifndef CXXBRIDGE1_STRUCT_SearchEngine
 #define CXXBRIDGE1_STRUCT_SearchEngine
 struct SearchEngine final : public ::rust::Opaque {
-  void write(::rust::Str key, ::rust::Str value) noexcept;
+  void write(::rust::String key, ::rust::String value) noexcept;
   void commit() noexcept;
-  void remove(::rust::Str key) const noexcept;
-  ::rust::Vec<::SearchResult> search(::rust::Str content, ::std::size_t limit) const noexcept;
+  void remove(::rust::String key) const noexcept;
+  ::rust::Vec<::SearchResult> search(::rust::String content, ::std::size_t limit) const noexcept;
   ~SearchEngine() = delete;
 
 private:
@@ -960,6 +913,6 @@ private:
 };
 #endif // CXXBRIDGE1_STRUCT_SearchResult
 
-::rust::Box<::SearchEngine> new_search_engine(::rust::Str path) noexcept;
+::rust::Box<::SearchEngine> new_search_engine(::rust::String path) noexcept;
 
-::rust::Box<::SearchEngine> load_search_engine(::rust::Str path) noexcept;
+::rust::Box<::SearchEngine> load_search_engine(::rust::String path) noexcept;

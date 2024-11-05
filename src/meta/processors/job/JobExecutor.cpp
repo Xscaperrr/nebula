@@ -18,8 +18,10 @@
 #include "meta/processors/job/FlushJobExecutor.h"
 #include "meta/processors/job/IngestJobExecutor.h"
 #include "meta/processors/job/LeaderBalanceJobExecutor.h"
+#include "meta/processors/job/RebuildEdgeFTJobExecutor.h"
 #include "meta/processors/job/RebuildEdgeJobExecutor.h"
 #include "meta/processors/job/RebuildFTJobExecutor.h"
+#include "meta/processors/job/RebuildTagFTJobExecutor.h"
 #include "meta/processors/job/RebuildTagJobExecutor.h"
 #include "meta/processors/job/StatsJobExecutor.h"
 #include "meta/processors/job/StorageJobExecutor.h"
@@ -77,9 +79,17 @@ std::unique_ptr<JobExecutor> JobExecutorFactory::createJobExecutor(const JobDesc
       ret.reset(
           new RebuildEdgeJobExecutor(jd.getSpace(), jd.getJobId(), store, client, jd.getParas()));
       break;
+    case cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX:
+      ret = std::make_unique<RebuildTagFTJobExecutor>(
+          jd.getSpace(), jd.getJobId(), store, client, jd.getParas());
+      break;
+    case cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX:
+      ret = std::make_unique<RebuildEdgeFTJobExecutor>(
+          jd.getSpace(), jd.getJobId(), store, client, jd.getParas());
+      break;
     case cpp2::JobType::REBUILD_FULLTEXT_INDEX:
-      ret.reset(
-          new RebuildFTJobExecutor(jd.getSpace(), jd.getJobId(), store, client, jd.getParas()));
+      ret = std::make_unique<RebuildFTJobExecutor>(
+          jd.getSpace(), jd.getJobId(), store, client, jd.getParas());
       break;
     case cpp2::JobType::STATS:
       ret.reset(new StatsJobExecutor(jd.getSpace(), jd.getJobId(), store, client, jd.getParas()));

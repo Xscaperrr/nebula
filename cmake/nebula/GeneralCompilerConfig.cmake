@@ -29,6 +29,7 @@ add_definitions(-D__STDC_FORMAT_MACROS)
 
 include_directories(AFTER ${CMAKE_SOURCE_DIR}/src)
 include_directories(AFTER ${CMAKE_CURRENT_BINARY_DIR}/src)
+include_directories(AFTER ${CMAKE_SOURCE_DIR}/target/cxxbridge)
 
 
 if(ENABLE_WERROR)

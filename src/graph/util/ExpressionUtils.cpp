@@ -1566,6 +1566,7 @@ bool ExpressionUtils::checkExprDepth(const Expression *expr) {
         case Expression::Kind::kPathBuild:
         case Expression::Kind::kColumn:
         case Expression::Kind::kESQUERY:
+        case Expression::Kind::kFTQUERY:
         case Expression::Kind::kAggregate:
         case Expression::Kind::kSubscriptRange:
         case Expression::Kind::kVersionedVar:

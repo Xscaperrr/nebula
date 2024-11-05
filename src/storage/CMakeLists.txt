@@ -26,6 +26,8 @@ nebula_add_library(
     admin/RebuildTagIndexTask.cpp
     admin/RebuildEdgeIndexTask.cpp
     admin/RebuildFTIndexTask.cpp
+        admin/RebuildTagFTIndexTask.cpp
+        admin/RebuildEdgeFTIndexTask.cpp
     admin/StatsTask.cpp
     admin/GetLeaderProcessor.cpp
     admin/ClearSpaceProcessor.cpp

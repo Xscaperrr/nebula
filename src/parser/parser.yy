@@ -204,7 +204,7 @@ using namespace nebula;
 %token KW_CASE KW_THEN KW_ELSE KW_END
 %token KW_GROUP KW_ZONE KW_GROUPS KW_ZONES KW_INTO KW_NEW
 %token KW_LISTENER KW_ELASTICSEARCH KW_FULLTEXT KW_HTTPS KW_HTTP
-%token KW_AUTO KW_ES_QUERY KW_ANALYZER
+%token KW_AUTO KW_ES_QUERY KW_FT_QUERY KW_ANALYZER
 %token KW_TEXT KW_SEARCH KW_CLIENTS KW_SIGN KW_SERVICE KW_TEXT_SEARCH
 %token KW_ANY KW_SINGLE KW_NONE
 %token KW_REDUCE
@@ -373,7 +373,7 @@ using namespace nebula;
 %type <sentence> create_tag_index_sentence create_edge_index_sentence create_fulltext_index_sentence
 %type <sentence> drop_tag_index_sentence drop_edge_index_sentence drop_fulltext_index_sentence
 %type <sentence> describe_tag_index_sentence describe_edge_index_sentence
-%type <sentence> rebuild_tag_index_sentence rebuild_edge_index_sentence rebuild_fulltext_index_sentence
+%type <sentence> rebuild_tag_index_sentence rebuild_edge_index_sentence rebuild_fulltext_index_sentence rebuild_tag_fulltext_index_sentence rebuild_edge_fulltext_index_sentence
 %type <sentence> add_hosts_sentence drop_hosts_sentence
 %type <sentence> drop_zone_sentence desc_zone_sentence
 %type <sentence> merge_zone_sentence divide_zone_sentence rename_zone_sentence
@@ -549,6 +549,7 @@ unreserved_keyword
     | KW_STATUS             { $$ = new std::string("status"); }
     | KW_AUTO               { $$ = new std::string("auto"); }
     | KW_ES_QUERY           { $$ = new std::string("es_query"); }
+    | KW_FT_QUERY           { $$ = new std::string("ft_query"); }
     | KW_TEXT               { $$ = new std::string("text"); }
     | KW_SEARCH             { $$ = new std::string("search"); }
     | KW_CLIENTS            { $$ = new std::string("clients"); }
@@ -2158,6 +2159,12 @@ text_search_expression
     }
     ;
 
+text_search_expression
+    : KW_FT_QUERY L_PAREN text_search_argument R_PAREN {
+        $$ = TextSearchExpression::makeFTQuery(qctx->objPool(), $3);
+    }
+    ;
+
     // TODO : unify the text_search_expression into expression in the future
     // The current version only support independent text_search_expression for lookup_sentence
 lookup_where_clause
@@ -2861,6 +2868,34 @@ rebuild_fulltext_index_sentence
         $$ = new AdminJobSentence(meta::cpp2::JobOp::ADD,
                                   meta::cpp2::JobType::REBUILD_FULLTEXT_INDEX);
     }
+    ;
+
+rebuild_tag_fulltext_index_sentence
+    : KW_REBUILD KW_TAG KW_FULLTEXT KW_INDEX name_label_list {
+        auto sentence = new AdminJobSentence(meta::cpp2::JobOp::ADD,
+                                  meta::cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX);
+        sentence->addPara(*$5);
+        delete $5;
+        $$ = sentence;
+    }
+    | KW_REBUILD KW_TAG KW_FULLTEXT KW_INDEX {
+            $$ = new AdminJobSentence(meta::cpp2::JobOp::ADD,
+                                      meta::cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX);
+        }
+    ;
+
+rebuild_edge_fulltext_index_sentence
+    : KW_REBUILD KW_EDGE KW_FULLTEXT KW_INDEX name_label_list {
+        auto sentence = new AdminJobSentence(meta::cpp2::JobOp::ADD,
+                                  meta::cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX);
+        sentence->addPara(*$5);
+        delete $5;
+        $$ = sentence;
+    }
+    | KW_REBUILD KW_EDGE KW_FULLTEXT KW_INDEX {
+                $$ = new AdminJobSentence(meta::cpp2::JobOp::ADD,
+                                          meta::cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX);
+            }
     ;
 
 add_hosts_sentence
@@ -3943,6 +3978,8 @@ maintain_sentence
     | rebuild_tag_index_sentence { $$ = $1; }
     | rebuild_edge_index_sentence { $$ = $1; }
     | rebuild_fulltext_index_sentence { $$ = $1; }
+    | rebuild_tag_fulltext_index_sentence { $$ = $1; }
+    | rebuild_edge_fulltext_index_sentence { $$ = $1; }
     | add_hosts_sentence { $$ = $1; }
     | drop_hosts_sentence { $$ = $1; }
     | merge_zone_sentence { $$ = $1; }

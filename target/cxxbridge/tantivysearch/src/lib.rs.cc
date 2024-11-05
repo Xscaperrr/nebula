@@ -100,53 +100,6 @@ private:
 };
 #endif // CXXBRIDGE1_RUST_STRING
 
-#ifndef CXXBRIDGE1_RUST_STR
-#define CXXBRIDGE1_RUST_STR
-class Str final {
-public:
-  Str() noexcept;
-  Str(const String &) noexcept;
-  Str(const std::string &);
-  Str(const char *);
-  Str(const char *, std::size_t);
-
-  Str &operator=(const Str &) &noexcept = default;
-
-  explicit operator std::string() const;
-
-  const char *data() const noexcept;
-  std::size_t size() const noexcept;
-  std::size_t length() const noexcept;
-  bool empty() const noexcept;
-
-  Str(const Str &) noexcept = default;
-  ~Str() noexcept = default;
-
-  using iterator = const char *;
-  using const_iterator = const char *;
-  const_iterator begin() const noexcept;
-  const_iterator end() const noexcept;
-  const_iterator cbegin() const noexcept;
-  const_iterator cend() const noexcept;
-
-  bool operator==(const Str &) const noexcept;
-  bool operator!=(const Str &) const noexcept;
-  bool operator<(const Str &) const noexcept;
-  bool operator<=(const Str &) const noexcept;
-  bool operator>(const Str &) const noexcept;
-  bool operator>=(const Str &) const noexcept;
-
-  void swap(Str &) noexcept;
-
-private:
-  class uninit;
-  Str(uninit) noexcept;
-  friend impl<Str>;
-
-  std::array<std::uintptr_t, 2> repr;
-};
-#endif // CXXBRIDGE1_RUST_STR
-
 #ifndef CXXBRIDGE1_RUST_SLICE
 #define CXXBRIDGE1_RUST_SLICE
 namespace detail {
@@ -948,10 +901,10 @@ struct SearchResult;
 #ifndef CXXBRIDGE1_STRUCT_SearchEngine
 #define CXXBRIDGE1_STRUCT_SearchEngine
 struct SearchEngine final : public ::rust::Opaque {
-  void write(::rust::Str key, ::rust::Str value) noexcept;
+  void write(::rust::String key, ::rust::String value) noexcept;
   void commit() noexcept;
-  void remove(::rust::Str key) const noexcept;
-  ::rust::Vec<::SearchResult> search(::rust::Str content, ::std::size_t limit) const noexcept;
+  void remove(::rust::String key) const noexcept;
+  ::rust::Vec<::SearchResult> search(::rust::String content, ::std::size_t limit) const noexcept;
   ~SearchEngine() = delete;
 
 private:
@@ -983,17 +936,17 @@ extern "C" {
 ::std::size_t cxxbridge1$SearchEngine$operator$sizeof() noexcept;
 ::std::size_t cxxbridge1$SearchEngine$operator$alignof() noexcept;
 
-void cxxbridge1$SearchEngine$write(::SearchEngine &self, ::rust::Str key, ::rust::Str value) noexcept;
+void cxxbridge1$SearchEngine$write(::SearchEngine &self, ::rust::String *key, ::rust::String *value) noexcept;
 
 void cxxbridge1$SearchEngine$commit(::SearchEngine &self) noexcept;
 
-void cxxbridge1$SearchEngine$remove(::SearchEngine const &self, ::rust::Str key) noexcept;
+void cxxbridge1$SearchEngine$remove(::SearchEngine const &self, ::rust::String *key) noexcept;
 
-void cxxbridge1$SearchEngine$search(::SearchEngine const &self, ::rust::Str content, ::std::size_t limit, ::rust::Vec<::SearchResult> *return$) noexcept;
+void cxxbridge1$SearchEngine$search(::SearchEngine const &self, ::rust::String *content, ::std::size_t limit, ::rust::Vec<::SearchResult> *return$) noexcept;
 
-::SearchEngine *cxxbridge1$new_search_engine(::rust::Str path) noexcept;
+::SearchEngine *cxxbridge1$new_search_engine(::rust::String *path) noexcept;
 
-::SearchEngine *cxxbridge1$load_search_engine(::rust::Str path) noexcept;
+::SearchEngine *cxxbridge1$load_search_engine(::rust::String *path) noexcept;
 ::std::size_t cxxbridge1$SearchResult$operator$sizeof() noexcept;
 ::std::size_t cxxbridge1$SearchResult$operator$alignof() noexcept;
 
@@ -1010,30 +963,30 @@ float cxxbridge1$SearchResult$get_score(::SearchResult const &self) noexcept;
   return cxxbridge1$SearchEngine$operator$alignof();
 }
 
-void SearchEngine::write(::rust::Str key, ::rust::Str value) noexcept {
-  cxxbridge1$SearchEngine$write(*this, key, value);
+void SearchEngine::write(::rust::String key, ::rust::String value) noexcept {
+  cxxbridge1$SearchEngine$write(*this, &key, &value);
 }
 
 void SearchEngine::commit() noexcept {
   cxxbridge1$SearchEngine$commit(*this);
 }
 
-void SearchEngine::remove(::rust::Str key) const noexcept {
-  cxxbridge1$SearchEngine$remove(*this, key);
+void SearchEngine::remove(::rust::String key) const noexcept {
+  cxxbridge1$SearchEngine$remove(*this, &key);
 }
 
-::rust::Vec<::SearchResult> SearchEngine::search(::rust::Str content, ::std::size_t limit) const noexcept {
+::rust::Vec<::SearchResult> SearchEngine::search(::rust::String content, ::std::size_t limit) const noexcept {
   ::rust::MaybeUninit<::rust::Vec<::SearchResult>> return$;
-  cxxbridge1$SearchEngine$search(*this, content, limit, &return$.value);
+  cxxbridge1$SearchEngine$search(*this, &content, limit, &return$.value);
   return ::std::move(return$.value);
 }
 
-::rust::Box<::SearchEngine> new_search_engine(::rust::Str path) noexcept {
-  return ::rust::Box<::SearchEngine>::from_raw(cxxbridge1$new_search_engine(path));
+::rust::Box<::SearchEngine> new_search_engine(::rust::String path) noexcept {
+  return ::rust::Box<::SearchEngine>::from_raw(cxxbridge1$new_search_engine(&path));
 }
 
-::rust::Box<::SearchEngine> load_search_engine(::rust::Str path) noexcept {
-  return ::rust::Box<::SearchEngine>::from_raw(cxxbridge1$load_search_engine(path));
+::rust::Box<::SearchEngine> load_search_engine(::rust::String path) noexcept {
+  return ::rust::Box<::SearchEngine>::from_raw(cxxbridge1$load_search_engine(&path));
 }
 
 ::std::size_t SearchResult::layout::size() noexcept {

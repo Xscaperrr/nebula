@@ -14,6 +14,7 @@ namespace graph {
 
 bool FTIndexUtils::needTextSearch(const Expression* expr) {
   switch (expr->kind()) {
+    case Expression::Kind::kFTQUERY:
     case Expression::Kind::kESQUERY: {
       return true;
     }
