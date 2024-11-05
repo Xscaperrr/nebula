@@ -9,8 +9,10 @@
 #include "storage/admin/DownloadTask.h"
 #include "storage/admin/FlushTask.h"
 #include "storage/admin/IngestTask.h"
+#include "storage/admin/RebuildEdgeFTIndexTask.h"
 #include "storage/admin/RebuildEdgeIndexTask.h"
 #include "storage/admin/RebuildFTIndexTask.h"
+#include "storage/admin/RebuildTagFTIndexTask.h"
 #include "storage/admin/RebuildTagIndexTask.h"
 #include "storage/admin/StatsTask.h"
 
@@ -35,6 +37,12 @@ std::shared_ptr<AdminTask> AdminTaskFactory::createAdminTask(StorageEnv* env, Ta
       break;
     case meta::cpp2::JobType::REBUILD_FULLTEXT_INDEX:
       ret = std::make_shared<RebuildFTIndexTask>(env, std::move(ctx));
+      break;
+    case meta::cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX:
+      ret = std::make_shared<RebuildTagFTIndexTask>(env, std::move(ctx));
+      break;
+    case meta::cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX:
+      ret = std::make_shared<RebuildEdgeFTIndexTask>(env, std::move(ctx));
       break;
     case meta::cpp2::JobType::STATS:
       ret = std::make_shared<StatsTask>(env, std::move(ctx));

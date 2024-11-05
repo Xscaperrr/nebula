@@ -255,6 +255,12 @@ std::string AdminJobSentence::toString() const {
           return folly::stringPrintf("REBUILD EDGE INDEX %s", folly::join(",", paras_).c_str());
         case meta::cpp2::JobType::REBUILD_FULLTEXT_INDEX:
           return "REBUILD FULLTEXT INDEX";
+        case meta::cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX:
+          return folly::stringPrintf("REBUILD TAG FULLTEXT INDEX %s",
+                                     folly::join(",", paras_).c_str());
+        case meta::cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX:
+          return folly::stringPrintf("REBUILD EDGE FULLTEXT INDEX %s",
+                                     folly::join(",", paras_).c_str());
         case meta::cpp2::JobType::STATS:
           return "SUBMIT JOB STATS";
         case meta::cpp2::JobType::DOWNLOAD:

@@ -86,6 +86,8 @@ void CreateBackupProcessor::process(const cpp2::CreateBackupReq& req) {
   std::unordered_set<cpp2::JobType> jobTypes{cpp2::JobType::REBUILD_TAG_INDEX,
                                              cpp2::JobType::REBUILD_EDGE_INDEX,
                                              cpp2::JobType::REBUILD_FULLTEXT_INDEX,
+                                             cpp2::JobType::REBUILD_TAG_FULLTEXT_INDEX,
+                                             cpp2::JobType::REBUILD_EDGE_FULLTEXT_INDEX,
                                              cpp2::JobType::COMPACT,
                                              cpp2::JobType::INGEST,
                                              cpp2::JobType::DATA_BALANCE,

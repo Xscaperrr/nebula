@@ -240,6 +240,8 @@ enum JobType {
     INGEST                   = 8,
     LEADER_BALANCE           = 9,
     ZONE_BALANCE             = 10,
+    REBUILD_TAG_FULLTEXT_INDEX = 11,
+    REBUILD_EDGE_FULLTEXT_INDEX = 12,
     UNKNOWN                  = 99,
 } (cpp.enum_strict)
 
