@@ -39,8 +39,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildTagFTIndexTas
       if (schema_id.getType() != nebula::cpp2::SchemaID::Type::tag_id) {
         continue;
       }
-      ftm->removeEngine(spaceId, ftName);
-      ftm->addEngine(spaceId, ftName);
+      ftm->resetEngine(spaceId, ftName);
       const auto tag_id = schema_id.get_tag_id();
       if (ftMap.find(tag_id) == ftMap.end()) {
         ftMap[tag_id] = std::unordered_map<string, SearchEngine*>();
@@ -48,7 +47,6 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildTagFTIndexTas
       ftMap[tag_id][ftName] = ftm->getEngine(spaceId, ftName);
     }
   } else {
-    ftm->removeAllEngine(spaceId);
     for (const auto& [ftName, ftIndex] : ftIndexes) {
       const auto schema_id = ftIndex.get_depend_schema();
       if (schema_id.getType() == nebula::cpp2::SchemaID::Type::edge_type) {
@@ -58,7 +56,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildTagFTIndexTas
       if (ftMap.find(tag_id) == ftMap.end()) {
         ftMap[tag_id] = std::unordered_map<string, SearchEngine*>();
       }
-      ftm->addEngine(spaceId, ftName);
+      ftm->resetEngine(spaceId, ftName);
       ftMap[tag_id][ftName] = ftm->getEngine(spaceId, ftName);
     }
   }
@@ -145,7 +143,6 @@ nebula::cpp2::ErrorCode RebuildTagFTIndexTask::buildFTIndexGlobal(GraphSpaceID s
         data.append(reader.getValueByName(field).getStr());
       }
       engine->write(vertex.toString().c_str(), data.c_str());
-      //      engine->commit();
     }
     iter->next();
   }

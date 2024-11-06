@@ -1,5 +1,7 @@
 #include "FulltextSearchEngineManager.h"
 
+namespace fs = std::filesystem;
+
 FulltextSearchEngineManager::FulltextSearchEngineManager(const std::string& path_string) {
   fs::path path = path_string;
   if (! exists(path)){
@@ -13,6 +15,7 @@ FulltextSearchEngineManager::FulltextSearchEngineManager(const std::string& path
     try {
       spaceId = std::stoi(dir_name);
     } catch (std::invalid_argument&) {
+      continue;
     }
     if (engines_.find(spaceId) == engines_.end()) {
       engines_.emplace(spaceId, std::unordered_map<string, SearchEngine*>());
@@ -44,6 +47,9 @@ bool FulltextSearchEngineManager::removeEngine(int32_t spaceId, const string& in
       engines_[spaceId].find(indexName) == engines_[spaceId].end()) {
     return false;
   }
+  {
+    auto box = rust::Box<SearchEngine>::from_raw(engines_[spaceId][indexName]);
+  }
   engines_[spaceId].erase(indexName);
   auto path = root_ / std::to_string(spaceId) / indexName;
   if (exists(path)) {
@@ -73,10 +79,30 @@ bool FulltextSearchEngineManager::removeAllEngine(int32_t spaceId) {
   if (engines_.find(spaceId) == engines_.end()) {
     return false;
   }
+  for (const auto& engine_pair : engines_[spaceId]) {
+    // 将c++指针转换回rust智能指针,以析构SearchEngine指针
+    auto box = rust::Box<SearchEngine>::from_raw(engine_pair.second);
+  }
   engines_[spaceId].clear();
   auto path = root_ / std::to_string(spaceId);
   if (exists(path)) {
     remove_all(path);
   }
   return true;
+}
+bool FulltextSearchEngineManager::resetEngine(int32_t spaceId, const string& indexName) {
+  if (engines_.find(spaceId) == engines_.end() ||
+      engines_[spaceId].find(indexName) == engines_[spaceId].end()) {
+    return false;
+  }
+  engines_[spaceId][indexName]->remove_all();
+  engines_[spaceId][indexName]->commit();
+  return true;
+}
+void FTUtils::doCommit(const FTMAP& ftMap) {
+  for (const auto& name_map : ftMap) {
+    for (const auto& engine_map : name_map.second) {
+      engine_map.second->commit();
+    }
+  }
 }
