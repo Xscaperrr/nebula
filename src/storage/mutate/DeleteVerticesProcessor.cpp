@@ -217,13 +217,11 @@ void DeleteVerticesProcessor::deleteFtIndexes(const cpp2::DeleteVerticesRequest&
     const auto& vertexIds = part.second;
     for (auto& vid : vertexIds) {
       for (auto& engine : engines){
-        engine->remove(vid.getStr().c_str());
+        engine->remove(vid.getStr());
       }
     }
   }
-  for (auto& engine:engines){
-    engine->commit();
-  }
+  FTUtils::doCommit(engines);
 }
 
 }  // namespace storage
