@@ -57,6 +57,9 @@ class AddEdgesProcessor : public BaseProcessor<cpp2::ExecResponse> {
   std::vector<std::shared_ptr<nebula::meta::cpp2::IndexItem>> indexes_;
   bool ifNotExists_{false};
   bool ignoreExistedIndex_{false};
+  bool insertFTIndex_{false};
+  std::unordered_map<basic_string<char>, meta::FTIndex> ftIndexes_;
+  std::unordered_map<string, SearchEngine*> ftMap_;
   meta::EdgeSchema edgeSchema_;
 
   /// this is a hook function to keep out-edge and in-edge consist

@@ -185,16 +185,17 @@ void DeleteTagsProcessor::deleteFtIndexes(const cpp2::DeleteTagsRequest& req) {
     }
     engines.push_back(ftm->getEngine(spaceId_,ftName));
   }
-  for(auto& engine : engines){
-    for (const auto& part : parts) {
-      const auto& delTags = part.second;
-      for (const auto& entry : delTags) {
-        const auto& vId = entry.get_id().getStr();
-        engine->remove(vId.c_str());
+
+  for (const auto& part : parts) {
+    const auto& delTags = part.second;
+    for (const auto& entry : delTags) {
+      const auto& vId = entry.get_id().getStr();
+      for (auto engine : engines) {
+        engine->remove(vId);
       }
     }
-    engine->commit();
   }
+  FTUtils::doCommit(engines);
 }
 
 }  // namespace storage

@@ -39,8 +39,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildEdgeFTIndexTa
       if (schema_id.getType() != nebula::cpp2::SchemaID::Type::edge_type) {
         continue;
       }
-      ftm->removeEngine(spaceId, ftName);
-      ftm->addEngine(spaceId, ftName);
+      ftm->resetEngine(spaceId, ftName);
       const auto edge_type = schema_id.get_edge_type();
       if (ftMap.find(edge_type) == ftMap.end()) {
         ftMap[edge_type] = std::unordered_map<string, SearchEngine*>();
@@ -48,7 +47,6 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildEdgeFTIndexTa
       ftMap[edge_type][ftName] = ftm->getEngine(spaceId, ftName);
     }
   } else {
-    ftm->removeAllEngine(spaceId);
     for (const auto& [ftName, ftIndex] : ftIndexes) {
       const auto schema_id = ftIndex.get_depend_schema();
       if (schema_id.getType() != nebula::cpp2::SchemaID::Type::edge_type) {
@@ -58,7 +56,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildEdgeFTIndexTa
       if (ftMap.find(edge_type) == ftMap.end()) {
         ftMap[edge_type] = std::unordered_map<string, SearchEngine*>();
       }
-      ftm->addEngine(spaceId, ftName);
+      ftm->resetEngine(spaceId, ftName);
       ftMap[edge_type][ftName] = ftm->getEngine(spaceId, ftName);
     }
   }
@@ -103,6 +101,10 @@ nebula::cpp2::ErrorCode RebuildEdgeFTIndexTask::buildFTIndexGlobal(GraphSpaceID 
 
     auto edgeType = NebulaKeyUtils::getEdgeType(vidSize, key);
 
+    if (edgeType < 0) {
+      iter->next();
+      continue;
+    }
     // Check whether this record contains the index of indexId
     if (ftMap.find(edgeType) == ftMap.end()) {
       VLOG(1) << "This record is not built index.";
@@ -142,8 +144,6 @@ nebula::cpp2::ErrorCode RebuildEdgeFTIndexTask::buildFTIndexGlobal(GraphSpaceID 
 
     auto src_id = std::string(src_vertex, 0, vidSize);
     auto dst_id = std::string(dst_vertex, 0, vidSize);
-    src_id.resize(vidSize);
-    dst_id.resize(vidSize);
     auto fulltext_key = src_id + dst_id + std::to_string(rank);
     for (const auto& [ftName, engine] : ftMap.at(edgeType)) {
       const auto& fields = ftIndexes.at(ftName).get_fields();

@@ -62,7 +62,18 @@ void AddEdgesProcessor::process(const cpp2::AddEdgesRequest& req) {
   }
   indexes_ = std::move(iRet).value();
   ignoreExistedIndex_ = req.get_ignore_existed_index();
-
+  auto ftRet = env_->indexMan_->getFTIndexes(spaceId_);
+  if (!ftRet.ok()) {
+    LOG(ERROR) << ftRet.status();
+    return;
+  }
+  ftIndexes_ = std::move(ftRet).value();
+  auto ftm = env_->indexMan_->getFtManager();
+  insertFTIndex_ = !ftIndexes_.empty() && ftm;
+  if (insertFTIndex_) {
+    const auto edge_type = abs(req.get_parts().begin()->second.front().get_key().get_edge_type());
+    ftMap_ = ftm->genEdgeMap(spaceId_, edge_type, ftIndexes_);
+  }
   CHECK_NOTNULL(env_->kvstore_);
 
   if (indexes_.empty()) {
@@ -101,12 +112,11 @@ void AddEdgesProcessor::doProcess(const cpp2::AddEdgesRequest& req) {
         break;
       }
 
-      auto key = NebulaKeyUtils::edgeKey(spaceVidLen_,
-                                         partId,
-                                         edgeKey.src_ref()->getStr(),
-                                         *edgeKey.edge_type_ref(),
-                                         *edgeKey.ranking_ref(),
-                                         edgeKey.dst_ref()->getStr());
+      auto src_vid = edgeKey.src_ref()->getStr();
+      auto dst_vid = edgeKey.dst_ref()->getStr();
+      auto ranking = edgeKey.get_ranking();
+      auto edge_type = edgeKey.get_edge_type();
+      auto key = NebulaKeyUtils::edgeKey(spaceVidLen_, partId, src_vid, edge_type, ranking, dst_vid);
       if (ifNotExists_) {
         if (!visited.emplace(key).second) {
           continue;
@@ -140,10 +150,25 @@ void AddEdgesProcessor::doProcess(const cpp2::AddEdgesRequest& req) {
       } else {
         data.emplace_back(std::move(key), std::move(retEnc.value()));
       }
+      if (insertFTIndex_ && edge_type > 0) {
+        src_vid.resize(spaceVidLen_, '\0');
+        dst_vid.resize(spaceVidLen_, '\0');
+        std::string ft_key = src_vid + dst_vid + std::to_string(ranking);
+        const auto& propNamesMap = req.get_prop_names();
+        for (const auto& [ftName, engine] : ftMap_) {
+          auto& fields = ftIndexes_.at(ftName).get_fields();
+          auto ft_data = FTUtils::fulltextIndexVal(fields, propNamesMap, props);
+          engine->remove(ft_key);
+          engine->write(ft_key, ft_data);
+        }
+      }
     }
     if (code != nebula::cpp2::ErrorCode::SUCCEEDED) {
       handleAsync(spaceId_, partId, code);
     } else {
+      if (insertFTIndex_) {
+        FTUtils::doCommit(ftMap_);
+      }
       stats::StatsManager::addValue(kNumEdgesInserted, data.size());
       if (consistOp_) {
         auto batchHolder = std::make_unique<kvstore::BatchHolder>();
@@ -189,13 +214,11 @@ void AddEdgesProcessor::doProcessWithIndex(const cpp2::AddEdgesRequest& req) {
         break;
       }
       auto schema = schemaIter->second.get();
-
-      auto key = NebulaKeyUtils::edgeKey(spaceVidLen_,
-                                         partId,
-                                         edgeKey.src_ref()->getStr(),
-                                         *edgeKey.edge_type_ref(),
-                                         *edgeKey.ranking_ref(),
-                                         (*edgeKey.dst_ref()).getStr());
+      auto src_vid = edgeKey.src_ref()->getStr();
+      auto dst_vid = edgeKey.dst_ref()->getStr();
+      auto ranking = edgeKey.get_ranking();
+      auto edge_type = edgeKey.get_edge_type();
+      auto key = NebulaKeyUtils::edgeKey(spaceVidLen_, partId, src_vid, edge_type, ranking, dst_vid);
       // collect values
       WriteResult writeResult;
       const auto& props = edge.get_props();
@@ -206,11 +229,26 @@ void AddEdgesProcessor::doProcessWithIndex(const cpp2::AddEdgesRequest& req) {
         break;
       }
       kvs.emplace_back(std::move(key), std::move(encode.value()));
+      if (insertFTIndex_ && edge_type > 0) {
+        src_vid.resize(spaceVidLen_, '\0');
+        dst_vid.resize(spaceVidLen_, '\0');
+        std::string ft_key = src_vid + dst_vid + std::to_string(ranking);
+        const auto& propNamesMap = req.get_prop_names();
+        for (const auto& [ftName, engine] : ftMap_) {
+          auto& fields = ftIndexes_.at(ftName).get_fields();
+          auto ft_data = FTUtils::fulltextIndexVal(fields, propNamesMap, props);
+          engine->remove(ft_key);
+          engine->write(ft_key, ft_data);
+        }
+      }
     }
 
     if (code != nebula::cpp2::ErrorCode::SUCCEEDED) {
       handleAsync(spaceId_, partId, code);
     } else {
+      if (insertFTIndex_) {
+        FTUtils::doCommit(ftMap_);
+      }
       stats::StatsManager::addValue(kNumEdgesInserted, kvs.size());
       auto atomicOp =
           [partId, data = std::move(kvs), this]() mutable -> kvstore::MergeableAtomicOpResult {

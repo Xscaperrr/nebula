@@ -57,7 +57,10 @@ class AddVerticesProcessor : public BaseProcessor<cpp2::ExecResponse> {
   std::vector<std::shared_ptr<nebula::meta::cpp2::IndexItem>> indexes_;
   bool ifNotExists_{false};
   bool ignoreExistedIndex_{false};
+  bool insertFTIndex_{false};
   meta::TagSchema tagSchema_;
+  std::unordered_map<basic_string<char>, meta::FTIndex> ftIndexes_;
+  std::unordered_map<int32_t, std::unordered_map<string, SearchEngine*>> ftMap_;
 };
 
 }  // namespace storage

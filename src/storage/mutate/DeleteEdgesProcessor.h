@@ -40,6 +40,9 @@ class DeleteEdgesProcessor : public BaseProcessor<cpp2::ExecResponse> {
  private:
   GraphSpaceID spaceId_;
   std::vector<std::shared_ptr<nebula::meta::cpp2::IndexItem>> indexes_;
+  bool deleteFTIndex_{false};
+  std::vector<SearchEngine*> engines_{};
+  std::unordered_map<basic_string<char>, meta::FTIndex> ftIndexes_;
 
  protected:
   // TOSS use this hook function to append some delete operation

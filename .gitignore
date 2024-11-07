@@ -69,4 +69,3 @@ venv/
 #ctags
 .tags
 /.vs
-/target/

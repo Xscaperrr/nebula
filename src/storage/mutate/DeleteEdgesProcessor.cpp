@@ -47,7 +47,28 @@ void DeleteEdgesProcessor::process(const cpp2::DeleteEdgesRequest& req) {
     return;
   }
   indexes_ = std::move(iRet).value();
-
+  auto ftm = env_->indexMan_->getFtManager();
+  auto ftRet = env_->indexMan_->getFTIndexes(spaceId_);
+  if (!ftRet.ok()) {
+    LOG(ERROR) << ftRet.status();
+    return;
+  }
+  ftIndexes_ = std::move(ftRet).value();
+  deleteFTIndex_ = !ftIndexes_.empty() && ftm;
+  if (deleteFTIndex_) {
+    const auto& targetEdge = partEdges.begin()->second.front().get_edge_type();
+    for (auto& [ftName, ftIndex] : ftIndexes_) {
+      const auto schema_id = ftIndex.get_depend_schema();
+      if (schema_id.getType() != nebula::cpp2::SchemaID::Type::edge_type ||
+          schema_id.get_edge_type() != targetEdge) {
+        continue;
+      }
+      if (!ftm->getEngine(spaceId_, ftName)) {
+        ftm->addEngine(spaceId_, ftName);
+      }
+      engines_.push_back(ftm->getEngine(spaceId_, ftName));
+    }
+  }
   CHECK_NOTNULL(env_->kvstore_);
   if (indexes_.empty()) {
     // Operate every part, the graph layer guarantees the unique of the edgeKey
@@ -66,13 +87,19 @@ void DeleteEdgesProcessor::process(const cpp2::DeleteEdgesRequest& req) {
           break;
         }
         // todo(doodle): delete lock in toss
-        auto edge = NebulaKeyUtils::edgeKey(spaceVidLen_,
-                                            partId,
-                                            edgeKey.src_ref()->getStr(),
-                                            *edgeKey.edge_type_ref(),
-                                            *edgeKey.ranking_ref(),
-                                            edgeKey.dst_ref()->getStr());
+        auto src_vid = edgeKey.src_ref()->getStr();
+        auto dst_vid = edgeKey.dst_ref()->getStr();
+        auto ranking = edgeKey.get_ranking();
+        auto edge_type = edgeKey.get_edge_type();
+        auto edge = NebulaKeyUtils::edgeKey(spaceVidLen_, partId, src_vid, *edgeKey.edge_type_ref(), ranking, dst_vid);
         keys.emplace_back(edge.data(), edge.size());
+        if (deleteFTIndex_ && edge_type > 0) {
+          src_vid.resize(spaceVidLen_);
+          dst_vid.resize(spaceVidLen_);
+          for (auto engine : engines_) {
+            engine->remove(src_vid + dst_vid + std::to_string(ranking));
+          }
+        }
       }
       if (code != nebula::cpp2::ErrorCode::SUCCEEDED) {
         handleAsync(spaceId_, partId, code);
@@ -112,6 +139,10 @@ void DeleteEdgesProcessor::process(const cpp2::DeleteEdgesRequest& req) {
           err = nebula::cpp2::ErrorCode::E_INVALID_VID;
           break;
         }
+        auto src_vid = edgeKey.src_ref()->getStr();
+        auto dst_vid = edgeKey.dst_ref()->getStr();
+        auto ranking = edgeKey.get_ranking();
+        auto edge_type = edgeKey.get_edge_type();
         auto l = std::make_tuple(spaceId_,
                                  partId,
                                  edgeKey.src_ref()->getStr(),
@@ -129,6 +160,13 @@ void DeleteEdgesProcessor::process(const cpp2::DeleteEdgesRequest& req) {
             break;
           }
           dummyLock.emplace_back(std::move(l));
+          if (deleteFTIndex_ && edge_type > 0) {
+            src_vid.resize(spaceVidLen_);
+            dst_vid.resize(spaceVidLen_);
+            for (auto engine : engines_) {
+              engine->remove(src_vid + dst_vid + std::to_string(ranking));
+            }
+          }
         }
       }
       if (err != nebula::cpp2::ErrorCode::SUCCEEDED) {
@@ -155,6 +193,10 @@ void DeleteEdgesProcessor::process(const cpp2::DeleteEdgesRequest& req) {
                                        });
     }
   }
+  if (deleteFTIndex_) {
+    FTUtils::doCommit(engines_);
+  }
+  //  deleteFtIndexes(req);
 }
 
 ErrorOr<nebula::cpp2::ErrorCode, std::string> DeleteEdgesProcessor::deleteEdges(
