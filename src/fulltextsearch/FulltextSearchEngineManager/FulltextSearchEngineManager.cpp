@@ -42,6 +42,7 @@ bool FulltextSearchEngineManager::addEngine(int32_t spaceId, const string& index
   engines_[spaceId].emplace(indexName, new_search_engine(path.c_str()).into_raw());
   return true;
 }
+
 bool FulltextSearchEngineManager::removeEngine(int32_t spaceId, const string& indexName) {
   if (engines_.find(spaceId) == engines_.end() ||
       engines_[spaceId].find(indexName) == engines_[spaceId].end()) {
@@ -57,7 +58,6 @@ bool FulltextSearchEngineManager::removeEngine(int32_t spaceId, const string& in
   }
   return true;
 }
-
 
 FulltextSearchEngineManager::~FulltextSearchEngineManager() {
   for (auto& spaceEngines : engines_){
@@ -75,6 +75,7 @@ SearchEngine* FulltextSearchEngineManager::getEngine(int32_t spaceId, const stri
   }
   return engines_[spaceId][indexName];
 }
+
 bool FulltextSearchEngineManager::removeAllEngine(int32_t spaceId) {
   if (engines_.find(spaceId) == engines_.end()) {
     return false;
@@ -90,6 +91,7 @@ bool FulltextSearchEngineManager::removeAllEngine(int32_t spaceId) {
   }
   return true;
 }
+
 bool FulltextSearchEngineManager::resetEngine(int32_t spaceId, const string& indexName) {
   if (engines_.find(spaceId) == engines_.end() ||
       engines_[spaceId].find(indexName) == engines_[spaceId].end()) {
@@ -99,10 +101,68 @@ bool FulltextSearchEngineManager::resetEngine(int32_t spaceId, const string& ind
   engines_[spaceId][indexName]->commit();
   return true;
 }
+
+FulltextSearchEngineManager::FTMAP FulltextSearchEngineManager::genTagMap(
+    int32_t spaceId,
+    const std::unordered_map<basic_string<char>, nebula::meta::cpp2::FTIndex>& ftIndexes) {
+  auto ftMap = FTMAP();
+  for (auto& [ftName, ftIndex] : ftIndexes) {
+    const auto schema_id = ftIndex.get_depend_schema();
+    if (schema_id.getType() != nebula::cpp2::SchemaID::Type::tag_id) {
+      continue;
+    }
+    const auto tag_id = schema_id.get_tag_id();
+    if (ftMap.find(tag_id) == ftMap.end()) {
+      ftMap[tag_id] = std::unordered_map<string, SearchEngine*>();
+    }
+    if (!getEngine(spaceId, ftName)) {
+      addEngine(spaceId, ftName);
+    }
+    ftMap[tag_id][ftName] = getEngine(spaceId, ftName);
+  }
+  return ftMap;
+}
+
+std::unordered_map<string, SearchEngine*> FulltextSearchEngineManager::genEdgeMap(
+    int32_t spaceId, int32_t edge_type, const FulltextSearchEngineManager::IndexMap& ftIndexes) {
+  auto ftMap = std::unordered_map<string, SearchEngine*>();
+  for (auto& [ftName, ftIndex] : ftIndexes) {
+    const auto schema_id = ftIndex.get_depend_schema();
+    if (schema_id.getType() == nebula::cpp2::SchemaID::Type::tag_id ||
+        schema_id.get_edge_type() != edge_type) {
+      continue;
+    }
+    if (!getEngine(spaceId, ftName)) {
+      addEngine(spaceId, ftName);
+    }
+    ftMap[ftName] = getEngine(spaceId, ftName);
+  }
+  return ftMap;
+}
+
 void FTUtils::doCommit(const FTMAP& ftMap) {
   for (const auto& name_map : ftMap) {
     for (const auto& engine_map : name_map.second) {
       engine_map.second->commit();
     }
   }
+}
+
+void FTUtils::doCommit(const std::unordered_map<string, SearchEngine*>& ftMap) {
+  for (auto& engine_pair : ftMap) {
+    engine_pair.second->commit();
+  }
+}
+
+string FTUtils::fulltextIndexVal(const std::vector<string>& fields,
+                                 const std::vector<string>& propMaps,
+                                 const std::vector<nebula::Value>& props) {
+  std::string ft_data;
+  for (size_t i = 0; i < propMaps.size(); i++) {
+    if (std::find(fields.begin(), fields.end(), propMaps[i]) != fields.end()) {
+      ft_data.append(" ");
+      ft_data.append(props[i].getStr());
+    }
+  }
+  return ft_data;
 }

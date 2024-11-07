@@ -110,4 +110,3 @@ void QueryFtIndexProcessor::onProcessFinished() {
 
 }  // namespace storage
 }  // namespace nebula
-#include "QueryFtIndexProcessor.h"
