@@ -166,7 +166,9 @@ void AddEdgesProcessor::doProcess(const cpp2::AddEdgesRequest& req) {
     if (code != nebula::cpp2::ErrorCode::SUCCEEDED) {
       handleAsync(spaceId_, partId, code);
     } else {
-      FTUtils::doCommit(ftMap_);
+      if (insertFTIndex_) {
+        FTUtils::doCommit(ftMap_);
+      }
       stats::StatsManager::addValue(kNumEdgesInserted, data.size());
       if (consistOp_) {
         auto batchHolder = std::make_unique<kvstore::BatchHolder>();
@@ -244,7 +246,9 @@ void AddEdgesProcessor::doProcessWithIndex(const cpp2::AddEdgesRequest& req) {
     if (code != nebula::cpp2::ErrorCode::SUCCEEDED) {
       handleAsync(spaceId_, partId, code);
     } else {
-      FTUtils::doCommit(ftMap_);
+      if (insertFTIndex_) {
+        FTUtils::doCommit(ftMap_);
+      }
       stats::StatsManager::addValue(kNumEdgesInserted, kvs.size());
       auto atomicOp =
           [partId, data = std::move(kvs), this]() mutable -> kvstore::MergeableAtomicOpResult {
