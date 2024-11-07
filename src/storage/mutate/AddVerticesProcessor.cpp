@@ -68,11 +68,10 @@ void AddVerticesProcessor::process(const cpp2::AddVerticesRequest& req) {
     return;
   }
   ftIndexes_ = std::move(ftRet).value();
-  insertFTIndex_ = !ftIndexes_.empty() && env_->indexMan_->getFtManager();
+  auto ftm = env_->indexMan_->getFtManager();
+  insertFTIndex_ = !ftIndexes_.empty() && ftm;
   if (insertFTIndex_) {
-    auto ftm = env_->indexMan_->getFtManager();
-    ftMap_ = (ftm) ? ftm->genTagMap(spaceId_, ftIndexes_)
-                   : std::unordered_map<int32_t, std::unordered_map<string, SearchEngine*>>();
+    ftMap_ = ftm->genTagMap(spaceId_, ftIndexes_);
   }
   CHECK_NOTNULL(env_->kvstore_);
   if (indexes_.empty()) {

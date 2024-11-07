@@ -68,12 +68,11 @@ void AddEdgesProcessor::process(const cpp2::AddEdgesRequest& req) {
     return;
   }
   ftIndexes_ = std::move(ftRet).value();
-  insertFTIndex_ = !ftIndexes_.empty() && env_->indexMan_->getFtManager();
+  auto ftm = env_->indexMan_->getFtManager();
+  insertFTIndex_ = !ftIndexes_.empty() && ftm;
   if (insertFTIndex_) {
-    auto ftm = env_->indexMan_->getFtManager();
     const auto edge_type = abs(req.get_parts().begin()->second.front().get_key().get_edge_type());
-    ftMap_ = (ftm) ? ftm->genEdgeMap(spaceId_, edge_type, ftIndexes_)
-                   : std::unordered_map<string, SearchEngine*>();
+    ftMap_ = ftm->genEdgeMap(spaceId_, edge_type, ftIndexes_);
   }
   CHECK_NOTNULL(env_->kvstore_);
 
