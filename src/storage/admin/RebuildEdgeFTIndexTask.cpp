@@ -101,6 +101,10 @@ nebula::cpp2::ErrorCode RebuildEdgeFTIndexTask::buildFTIndexGlobal(GraphSpaceID 
 
     auto edgeType = NebulaKeyUtils::getEdgeType(vidSize, key);
 
+    if (edgeType < 0) {
+      iter->next();
+      continue;
+    }
     // Check whether this record contains the index of indexId
     if (ftMap.find(edgeType) == ftMap.end()) {
       VLOG(1) << "This record is not built index.";
