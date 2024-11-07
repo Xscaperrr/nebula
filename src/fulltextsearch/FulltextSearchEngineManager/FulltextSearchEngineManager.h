@@ -39,6 +39,7 @@ class FTUtils {
  public:
   static void doCommit(const FTMAP& ftMap);
   static void doCommit(const std::unordered_map<string, SearchEngine*>& ftMap);
+  static void doCommit(const std::vector<SearchEngine*>& engines);
   static string fulltextIndexVal(const std::vector<string>& fields,
                                  const std::vector<string>& propMaps,
                                  const std::vector<nebula::Value>& props);

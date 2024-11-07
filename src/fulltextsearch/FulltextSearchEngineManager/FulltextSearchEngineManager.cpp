@@ -166,3 +166,8 @@ string FTUtils::fulltextIndexVal(const std::vector<string>& fields,
   }
   return ft_data;
 }
+void FTUtils::doCommit(const std::vector<SearchEngine*>& engines) {
+  for (auto engine : engines) {
+    engine->commit();
+  }
+}
