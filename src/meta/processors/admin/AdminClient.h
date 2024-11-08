@@ -161,6 +161,28 @@ class AdminClient {
                                                             const std::vector<HostAddr>& hosts);
 
   /**
+   * @brief Add fulltext index in all corresponding storage hosts.
+   *
+   * @param spaceId space which will be added
+   * @param fulltext_name name of fulltext_index which will be added
+   * @param hosts storage admin service addresses
+   * @return folly::Future<nebula::cpp2::ErrorCode>
+   */
+  virtual folly::Future<nebula::cpp2::ErrorCode> addFulltextIndex(
+      GraphSpaceID spaceId, std::string fulltext_name, const std::vector<HostAddr>& hosts);
+
+  /**
+   * @brief Drop fulltext index in all corresponding storage hosts.
+   *
+   * @param spaceId space which will be dropped
+   * @param fulltext_name name of fulltext_index which will be added
+   * @param hosts storage admin service addresses
+   * @return folly::Future<nebula::cpp2::ErrorCode>
+   */
+  virtual folly::Future<nebula::cpp2::ErrorCode> dropFulltextIndex(
+      GraphSpaceID spaceId, std::string fulltext_name, const std::vector<HostAddr>& hosts);
+
+  /**
    * @brief Get the all partitions' leader distribution
    *
    * @param result

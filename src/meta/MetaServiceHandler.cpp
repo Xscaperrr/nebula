@@ -297,13 +297,13 @@ folly::Future<cpp2::ListServiceClientsResp> MetaServiceHandler::future_listServi
 
 folly::Future<cpp2::ExecResp> MetaServiceHandler::future_createFTIndex(
     const cpp2::CreateFTIndexReq& req) {
-  auto* processor = CreateFTIndexProcessor::instance(kvstore_);
+  auto* processor = CreateFTIndexProcessor::instance(kvstore_, adminClient_.get());
   RETURN_FUTURE(processor);
 }
 
 folly::Future<cpp2::ExecResp> MetaServiceHandler::future_dropFTIndex(
     const cpp2::DropFTIndexReq& req) {
-  auto* processor = DropFTIndexProcessor::instance(kvstore_);
+  auto* processor = DropFTIndexProcessor::instance(kvstore_, adminClient_.get());
   RETURN_FUTURE(processor);
 }
 

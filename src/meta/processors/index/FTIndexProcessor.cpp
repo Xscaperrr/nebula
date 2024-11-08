@@ -141,6 +141,40 @@ void CreateFTIndexProcessor::process(const cpp2::CreateFTIndexReq& req) {
       onFinished();
       return;
     }
+  } else {
+    auto spaceId = req.get_space_id();
+    std::vector<HostAddr> hosts;
+    auto ret = getAllParts(spaceId);
+    if (!nebula::ok(ret)) {
+      handleErrorCode(nebula::error(ret));
+      onFinished();
+      return;
+    }
+    std::unordered_set<HostAddr> distributedOnHosts;
+    for (auto& partEntry : nebula::value(ret)) {
+      for (auto& host : partEntry.second) {
+        distributedOnHosts.insert(host);
+      }
+    }
+
+    auto activeHostsRet = ActiveHostsMan::getActiveHosts(kvstore_);
+    if (!nebula::ok(activeHostsRet)) {
+      handleErrorCode(nebula::error(activeHostsRet));
+      onFinished();
+      return;
+    }
+    auto activeHosts = std::move(nebula::value(activeHostsRet));
+    for (auto& host : distributedOnHosts) {
+      if (std::find(activeHosts.begin(), activeHosts.end(), host) != activeHosts.end()) {
+        hosts.push_back(host);
+      }
+    }
+    if (hosts.size() == 0) {
+      handleErrorCode(nebula::cpp2::ErrorCode::E_NO_HOSTS);
+      onFinished();
+      return;
+    }
+    adminClient_->addFulltextIndex(spaceId, name, hosts);
   }
   std::vector<kvstore::KV> data;
   data.emplace_back(MetaKeyUtils::fulltextIndexKey(name), MetaKeyUtils::fulltextIndexVal(index));
@@ -205,6 +239,41 @@ void DropFTIndexProcessor::process(const cpp2::DropFTIndexReq& req) {
       onFinished();
       return;
     }
+  } else {
+    auto spaceId = req.get_space_id();
+    auto name = req.get_fulltext_index_name();
+    std::vector<HostAddr> hosts;
+    auto ret = getAllParts(spaceId);
+    if (!nebula::ok(ret)) {
+      handleErrorCode(nebula::error(ret));
+      onFinished();
+      return;
+    }
+    std::unordered_set<HostAddr> distributedOnHosts;
+    for (auto& partEntry : nebula::value(ret)) {
+      for (auto& host : partEntry.second) {
+        distributedOnHosts.insert(host);
+      }
+    }
+
+    auto activeHostsRet = ActiveHostsMan::getActiveHosts(kvstore_);
+    if (!nebula::ok(activeHostsRet)) {
+      handleErrorCode(nebula::error(activeHostsRet));
+      onFinished();
+      return;
+    }
+    auto activeHosts = std::move(nebula::value(activeHostsRet));
+    for (auto& host : distributedOnHosts) {
+      if (std::find(activeHosts.begin(), activeHosts.end(), host) != activeHosts.end()) {
+        hosts.push_back(host);
+      }
+    }
+    if (hosts.size() == 0) {
+      handleErrorCode(nebula::cpp2::ErrorCode::E_NO_HOSTS);
+      onFinished();
+      return;
+    }
+    adminClient_->dropFulltextIndex(spaceId, name, hosts);
   }
 
   auto batchHolder = std::make_unique<kvstore::BatchHolder>();

@@ -470,7 +470,9 @@ class MetaClient : public BaseMetaClient {
 
   // Operations for fulltext index.
 
-  folly::Future<StatusOr<bool>> createFTIndex(const std::string& name, const cpp2::FTIndex& index);
+  folly::Future<StatusOr<bool>> createFTIndex(GraphSpaceID spaceId,
+                                              const std::string& name,
+                                              const cpp2::FTIndex& index);
 
   folly::Future<StatusOr<bool>> dropFTIndex(GraphSpaceID spaceId, const std::string& name);
 

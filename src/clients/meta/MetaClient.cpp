@@ -3537,10 +3537,12 @@ StatusOr<std::vector<cpp2::ServiceClient>> MetaClient::getServiceClientsFromCach
   return Status::Error("Service not found!");
 }
 
-folly::Future<StatusOr<bool>> MetaClient::createFTIndex(const std::string& name,
+folly::Future<StatusOr<bool>> MetaClient::createFTIndex(GraphSpaceID spaceId,
+                                                        const std::string& name,
                                                         const cpp2::FTIndex& index) {
   memory::MemoryCheckOffGuard g;
   cpp2::CreateFTIndexReq req;
+  req.space_id_ref() = spaceId;
   req.fulltext_index_name_ref() = name;
   req.index_ref() = index;
   folly::Promise<StatusOr<bool>> promise;

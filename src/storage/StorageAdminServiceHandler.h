@@ -50,6 +50,12 @@ class StorageAdminServiceHandler final : public cpp2::StorageAdminServiceSvIf {
 
   folly::Future<cpp2::ClearSpaceResp> future_clearSpace(const cpp2::ClearSpaceReq& req) override;
 
+  folly::Future<cpp2::AddFulltextIndexResp> future_addFulltextIndex(
+      const cpp2::AddFulltextIndexReq& req) override;
+
+  folly::Future<cpp2::DropFulltextIndexResp> future_dropFulltextIndex(
+      const cpp2::DropFulltextIndexReq& req) override;
+
  private:
   StorageEnv* env_{nullptr};
 };

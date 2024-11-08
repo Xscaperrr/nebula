@@ -889,6 +889,24 @@ struct ClearSpaceResp {
     1: common.ErrorCode code,
 }
 
+struct AddFulltextIndexReq {
+    1: common.GraphSpaceID space_id,
+    2: string fulltext_name,
+}
+
+struct AddFulltextIndexResp {
+    1: common.ErrorCode code,
+}
+
+struct DropFulltextIndexReq {
+    1: common.GraphSpaceID space_id,
+    2: string fulltext_name,
+}
+
+struct DropFulltextIndexResp {
+    1: common.ErrorCode code,
+}
+
 service StorageAdminService {
     // Interfaces for admin operations
     AdminExecResp transLeader(1: TransLeaderReq req);
@@ -912,6 +930,9 @@ service StorageAdminService {
     StopTaskResp  stopAdminTask(1: StopTaskRequest req);
 
     ClearSpaceResp clearSpace(1: ClearSpaceReq req);
+
+    AddFulltextIndexResp addFulltextIndex(1: AddFulltextIndexReq req);
+    DropFulltextIndexResp dropFulltextIndex(1: DropFulltextIndexReq req);
 }
 
 

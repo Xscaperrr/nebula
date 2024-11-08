@@ -1053,6 +1053,7 @@ struct FTIndex {
 struct CreateFTIndexReq {
     1: binary              fulltext_index_name,
     2: FTIndex             index,
+    3: common.GraphSpaceID space_id,
 }
 
 struct DropFTIndexReq {

@@ -6,6 +6,7 @@
 #define META_FTINDEXPROCESSOR_H_
 
 #include "meta/processors/BaseProcessor.h"
+#include "meta/processors/admin/AdminClient.h"
 
 namespace nebula {
 namespace meta {
@@ -18,15 +19,18 @@ namespace meta {
  */
 class CreateFTIndexProcessor : public BaseProcessor<cpp2::ExecResp> {
  public:
-  static CreateFTIndexProcessor* instance(kvstore::KVStore* kvstore) {
-    return new CreateFTIndexProcessor(kvstore);
+  static CreateFTIndexProcessor* instance(kvstore::KVStore* kvstore, AdminClient* adminClient) {
+    return new CreateFTIndexProcessor(kvstore, adminClient);
   }
 
   void process(const cpp2::CreateFTIndexReq& req);
 
  private:
-  explicit CreateFTIndexProcessor(kvstore::KVStore* kvstore)
-      : BaseProcessor<cpp2::ExecResp>(kvstore) {}
+  explicit CreateFTIndexProcessor(kvstore::KVStore* kvstore, AdminClient* adminClient)
+      : BaseProcessor<cpp2::ExecResp>(kvstore), adminClient_(adminClient) {}
+
+ private:
+  AdminClient* adminClient_{nullptr};
 };
 
 /**
@@ -35,15 +39,18 @@ class CreateFTIndexProcessor : public BaseProcessor<cpp2::ExecResp> {
  */
 class DropFTIndexProcessor : public BaseProcessor<cpp2::ExecResp> {
  public:
-  static DropFTIndexProcessor* instance(kvstore::KVStore* kvstore) {
-    return new DropFTIndexProcessor(kvstore);
+  static DropFTIndexProcessor* instance(kvstore::KVStore* kvstore, AdminClient* adminClient) {
+    return new DropFTIndexProcessor(kvstore, adminClient);
   }
 
   void process(const cpp2::DropFTIndexReq& req);
 
  private:
-  explicit DropFTIndexProcessor(kvstore::KVStore* kvstore)
-      : BaseProcessor<cpp2::ExecResp>(kvstore) {}
+  explicit DropFTIndexProcessor(kvstore::KVStore* kvstore, AdminClient* adminClient)
+      : BaseProcessor<cpp2::ExecResp>(kvstore), adminClient_(adminClient) {}
+
+ private:
+  AdminClient* adminClient_{nullptr};
 };
 
 /**

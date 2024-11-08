@@ -31,6 +31,8 @@ nebula_add_library(
     admin/StatsTask.cpp
     admin/GetLeaderProcessor.cpp
     admin/ClearSpaceProcessor.cpp
+        admin/AddFulltextIndexProcessor.cpp
+        admin/DropFulltextIndexProcessor.cpp
 )
 
 nebula_add_library(

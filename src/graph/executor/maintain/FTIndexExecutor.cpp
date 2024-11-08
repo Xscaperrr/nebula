@@ -14,9 +14,10 @@ namespace graph {
 folly::Future<Status> CreateFTIndexExecutor::execute() {
   SCOPED_TIMER(&execTime_);
   auto *inode = asNode<CreateFTIndex>(node());
+  auto spaceId = qctx()->rctx()->session()->space().id;
   return qctx()
       ->getMetaClient()
-      ->createFTIndex(inode->getIndexName(), inode->getIndex())
+      ->createFTIndex(spaceId, inode->getIndexName(), inode->getIndex())
       .via(runner())
       .thenValue([inode](StatusOr<IndexID> resp) {
         memory::MemoryCheckGuard guard;

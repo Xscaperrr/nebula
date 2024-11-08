@@ -5,11 +5,13 @@
 
 #include "storage/StorageAdminServiceHandler.h"
 
+#include "storage/admin/AddFulltextIndexProcessor.h"
 #include "storage/admin/AdminProcessor.h"
 #include "storage/admin/AdminTaskProcessor.h"
 #include "storage/admin/ClearSpaceProcessor.h"
 #include "storage/admin/CreateCheckpointProcessor.h"
 #include "storage/admin/DropCheckpointProcessor.h"
+#include "storage/admin/DropFulltextIndexProcessor.h"
 #include "storage/admin/GetLeaderProcessor.h"
 #include "storage/admin/SendBlockSignProcessor.h"
 #include "storage/admin/StopAdminTaskProcessor.h"
@@ -103,6 +105,18 @@ folly::Future<cpp2::StopTaskResp> StorageAdminServiceHandler::future_stopAdminTa
 folly::Future<cpp2::ClearSpaceResp> StorageAdminServiceHandler::future_clearSpace(
     const cpp2::ClearSpaceReq& req) {
   auto* processor = ClearSpaceProcessor::instance(env_);
+  RETURN_FUTURE(processor);
+}
+
+folly::Future<cpp2::AddFulltextIndexResp> StorageAdminServiceHandler::future_addFulltextIndex(
+    const cpp2::AddFulltextIndexReq& req) {
+  auto* processor = AddFulltextIndexProcessor::instance(env_);
+  RETURN_FUTURE(processor);
+}
+
+folly::Future<cpp2::DropFulltextIndexResp> StorageAdminServiceHandler::future_dropFulltextIndex(
+    const cpp2::DropFulltextIndexReq& req) {
+  auto* processor = DropFulltextIndexProcessor::instance(env_);
   RETURN_FUTURE(processor);
 }
 
