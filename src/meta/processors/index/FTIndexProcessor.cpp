@@ -144,14 +144,14 @@ void CreateFTIndexProcessor::process(const cpp2::CreateFTIndexReq& req) {
   } else {
     auto spaceId = req.get_space_id();
     std::vector<HostAddr> hosts;
-    auto ret = getAllParts(spaceId);
-    if (!nebula::ok(ret)) {
-      handleErrorCode(nebula::error(ret));
+    auto partRet = getAllParts(spaceId);
+    if (!nebula::ok(partRet)) {
+      handleErrorCode(nebula::error(partRet));
       onFinished();
       return;
     }
     std::unordered_set<HostAddr> distributedOnHosts;
-    for (auto& partEntry : nebula::value(ret)) {
+    for (auto& partEntry : nebula::value(partRet)) {
       for (auto& host : partEntry.second) {
         distributedOnHosts.insert(host);
       }
@@ -169,7 +169,7 @@ void CreateFTIndexProcessor::process(const cpp2::CreateFTIndexReq& req) {
         hosts.push_back(host);
       }
     }
-    if (hosts.size() == 0) {
+    if (hosts.empty()) {
       handleErrorCode(nebula::cpp2::ErrorCode::E_NO_HOSTS);
       onFinished();
       return;
@@ -243,14 +243,14 @@ void DropFTIndexProcessor::process(const cpp2::DropFTIndexReq& req) {
     auto spaceId = req.get_space_id();
     auto name = req.get_fulltext_index_name();
     std::vector<HostAddr> hosts;
-    auto ret = getAllParts(spaceId);
-    if (!nebula::ok(ret)) {
-      handleErrorCode(nebula::error(ret));
+    auto partRet = getAllParts(spaceId);
+    if (!nebula::ok(partRet)) {
+      handleErrorCode(nebula::error(partRet));
       onFinished();
       return;
     }
     std::unordered_set<HostAddr> distributedOnHosts;
-    for (auto& partEntry : nebula::value(ret)) {
+    for (auto& partEntry : nebula::value(partRet)) {
       for (auto& host : partEntry.second) {
         distributedOnHosts.insert(host);
       }
@@ -268,7 +268,7 @@ void DropFTIndexProcessor::process(const cpp2::DropFTIndexReq& req) {
         hosts.push_back(host);
       }
     }
-    if (hosts.size() == 0) {
+    if (hosts.empty()) {
       handleErrorCode(nebula::cpp2::ErrorCode::E_NO_HOSTS);
       onFinished();
       return;
