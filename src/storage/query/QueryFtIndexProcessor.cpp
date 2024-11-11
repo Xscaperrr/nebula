@@ -20,7 +20,7 @@ void QueryFtIndexProcessor::doProcess(const cpp2::QueryFtIndexRequest& req) {
   spaceId_ = req.get_space_id();
   // Negative number means no limit
   const auto rawLimit = req.limit_ref().value_or(-1);
-  limit_ = rawLimit < 0 ? 10000 : rawLimit;
+  limit_ = rawLimit < 0 ? 10 : rawLimit;
   auto retCode = getSpaceVidLen(spaceId_);
   if (retCode != nebula::cpp2::ErrorCode::SUCCEEDED) {
     onFinished();
