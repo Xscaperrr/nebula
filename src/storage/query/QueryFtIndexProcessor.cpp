@@ -34,7 +34,7 @@ void QueryFtIndexProcessor::doProcess(const cpp2::QueryFtIndexRequest& req) {
     onFinished();
     return;
   }
-  auto ftName=req.get_ft_index_name();
+  const auto& ftName = req.get_ft_index_name();
   auto space_id = req.get_space_id();
   auto Ftm = this->env_->indexMan_->getFtManager();
   auto engine = Ftm->getEngine(space_id,ftName);
@@ -76,8 +76,7 @@ void QueryFtIndexProcessor::doProcess(const cpp2::QueryFtIndexRequest& req) {
 }
 
 nebula::cpp2::ErrorCode QueryFtIndexProcessor::checkAndBuildContexts(const cpp2::QueryFtIndexRequest& req){
-
-  auto ftName=req.get_ft_index_name();
+  const auto& ftName = req.get_ft_index_name();
   auto space_id = req.get_space_id();
   auto Ftm = this->env_->indexMan_->getFtManager();
   auto engine = Ftm->getEngine(space_id,ftName);
