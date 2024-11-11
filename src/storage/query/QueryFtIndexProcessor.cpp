@@ -68,9 +68,6 @@ void QueryFtIndexProcessor::doProcess(const cpp2::QueryFtIndexRequest& req) {
     }
   } else {
     for (auto& data : res) {
-      //    Row row;
-      //    row.values.emplace_back(std::string (data.get_title()));
-      //    row.values.emplace_back(data.get_score());
       resultDataSet_.rows.emplace_back(Row({std::string(data.get_title()), data.get_score()}));
     }
   }

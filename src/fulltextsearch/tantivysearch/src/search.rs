@@ -3,7 +3,7 @@ use std::path::Path;
 use tantivy::{doc, Index, IndexReader, IndexWriter, TantivyDocument, Term, Score};
 use tantivy::collector::TopDocs;
 use tantivy::indexer::NoMergePolicy;
-use tantivy::query::TermQuery;
+use tantivy::query::{FuzzyTermQuery, TermQuery, QueryParser};
 use tantivy::schema::{Field, IndexRecordOption, Schema, STORED, STRING, TextFieldIndexing, TextOptions, Value};
 use std::sync::{Arc, RwLock};
 
@@ -25,8 +25,8 @@ pub struct SearchEngine {
     index_writer: Arc<RwLock<IndexWriter>>,
     title : Field,
     body : Field,
-    index_reader: IndexReader
-
+    index_reader: IndexReader,
+    index :Index
 }
 impl SearchEngine {
     pub fn new(index_path: String) -> SearchEngine {
@@ -58,7 +58,8 @@ impl SearchEngine {
             index_writer,
             title,
             body,
-            index_reader
+            index_reader,
+            index
         }
     }
     pub fn load(index_path: String) -> SearchEngine{
@@ -76,7 +77,8 @@ impl SearchEngine {
             index_writer,
             title,
             body,
-            index_reader
+            index_reader,
+            index
         }
     }
     pub fn write(&self, key : String,value : String) {
@@ -95,9 +97,22 @@ impl SearchEngine {
         self.index_writer.write().unwrap().commit().unwrap();
     }
     pub fn search(&self, content : String , limit : usize) -> Vec<SearchResult> {
+        let searcher = self.index_reader.searcher();
+        let query_parser = QueryParser::for_index(&self.index, vec![self.body]);
+        let query = query_parser.parse_query(content.as_str()).unwrap();
+        let top_docs = searcher.search(&query, &TopDocs::with_limit(limit)).unwrap();
+        let mut res = Vec::new();
+        for (score, doc_address) in top_docs {
+            let retrieved_doc: TantivyDocument = searcher.doc(doc_address).unwrap();
+            let title =  retrieved_doc.field_values().first().unwrap().value().as_str().unwrap().to_string();
+            res.push(SearchResult{title,score});
+        }
+        res
+    }
+    pub fn fuzzy_search(&self, content : String , limit : usize) -> Vec<SearchResult> {
         let term = Term::from_field_text(self.body, content.as_str());
         let searcher = self.index_reader.searcher();
-        let term_query = TermQuery::new(term, IndexRecordOption::Basic);
+        let term_query = FuzzyTermQuery::new(term, 2, true);
         let top_docs = searcher.search(&term_query, &TopDocs::with_limit(limit)).unwrap();
         let mut res = Vec::new();
         for (score, doc_address) in top_docs {
