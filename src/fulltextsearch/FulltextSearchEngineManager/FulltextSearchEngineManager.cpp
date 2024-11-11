@@ -21,6 +21,7 @@ FulltextSearchEngineManager::FulltextSearchEngineManager(const std::string& path
       engines_.emplace(spaceId, std::unordered_map<string, SearchEngine*>());
     }
     for (const auto& subdir : fs::directory_iterator(dir.path())) {
+      if (!subdir.is_directory()) continue;
       auto subdir_name = subdir.path().string();
       auto index_name = subdir.path().filename().string();
       //将rust智能指针转化为c++原始指针
