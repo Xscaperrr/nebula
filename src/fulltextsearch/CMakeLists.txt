@@ -1,3 +1,2 @@
 add_crate(tantivysearch)
-add_subdirectory(FulltextSearchEngineManager)
-add_subdirectory(main)
+nebula_add_subdirectory(FulltextSearchEngineManager)
