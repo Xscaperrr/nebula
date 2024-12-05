@@ -16,6 +16,7 @@ nebula_add_executable(
         glog
         gflags
         curl
+        tantivysearch
 )
 
 install(
