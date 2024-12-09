@@ -5,7 +5,7 @@ namespace fs = std::filesystem;
 FulltextSearchEngineManager::FulltextSearchEngineManager(const std::string& path_string) {
   fs::path path = path_string;
   if (! exists(path)){
-    create_directory(path);
+    fs::create_directories(path);
   }
   root_=path;
   for (const auto& dir : fs::directory_iterator(path)) {
