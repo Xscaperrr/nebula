@@ -29,7 +29,7 @@ ErrorOr<nebula::cpp2::ErrorCode, std::vector<AdminSubTask>> RebuildEdgeFTIndexTa
   auto ftm = env_->indexMan_->getFtManager();
 
   auto specific_paras = ctx_.parameters_.task_specific_paras_ref();
-  if (specific_paras.has_value() || !specific_paras->empty()) {
+  if (specific_paras.has_value() && !specific_paras->empty()) {
     for (auto& ftName : *specific_paras) {
       if (ftIndexes.find(ftName) == ftIndexes.end()) {
         LOG(WARNING) << "Invalid fulltext index!";
